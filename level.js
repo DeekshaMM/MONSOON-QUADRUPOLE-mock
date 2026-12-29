@@ -1,31 +1,27 @@
 // Level definitions using normalized coordinates (0..1) scaled to canvas size
 const LEVEL_DEFS = [
   {
-    name: "First Squall",
-    wind: { x: 18, y: 12 },
+    name: "Calm Terrace",
+    wind: { x: 14, y: 0 },
     spawn: { x: 0.14, y: 0.5 },
-    goal: { x: 0.87, y: 0.5, r: 30 },
+    goal: { x: 0.87, y: 0.5, r: 34 },
     poles: [
-      { x: 0.42, y: 0.3, polarity: 1, strength: 1900000, radius: 130 },
-      { x: 0.58, y: 0.3, polarity: -1, strength: 1900000, radius: 130 },
-      { x: 0.42, y: 0.7, polarity: -1, strength: 1900000, radius: 130 },
-      { x: 0.58, y: 0.7, polarity: 1, strength: 1900000, radius: 130 },
+      { x: 0.42, y: 0.34, polarity: 1, strength: 1550000, radius: 135 },
+      { x: 0.58, y: 0.66, polarity: -1, strength: 1550000, radius: 135 },
     ],
     cores: [
-      { x: 0.31, y: 0.5 },
-      { x: 0.5, y: 0.2 },
+      { x: 0.32, y: 0.5 },
       { x: 0.5, y: 0.5 },
-      { x: 0.5, y: 0.8 },
-      { x: 0.69, y: 0.5 },
+      { x: 0.68, y: 0.5 },
     ],
     obstacles: [],
     channels: [
       {
-        x1: -0.02, y1: 0.72,
-        cx: 0.45, cy: 0.56,
-        x2: 1.02, y2: 0.78,
-        width: 34,
-        bottleneck: { t: 0.5, width: 20 },
+        x1: -0.02, y1: 0.52,
+        cx: 0.5, cy: 0.48,
+        x2: 1.02, y2: 0.5,
+        width: 42,
+        bottleneck: { t: 0.5, width: 28 },
       },
     ],
   },
