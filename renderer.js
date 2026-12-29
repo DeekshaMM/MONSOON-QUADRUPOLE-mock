@@ -869,6 +869,25 @@ class MonsoonRenderer {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(isPos ? "+" : "−", player.x, player.y + 0.5);
+
+    // Directional mover arrow pointing along current velocity
+    const speed = Math.hypot(player.vx, player.vy);
+    if (speed > 10) {
+      const angle = Math.atan2(player.vy, player.vx);
+      const ax = player.x + Math.cos(angle) * (player.r + 9);
+      const ay = player.y + Math.sin(angle) * (player.r + 9);
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(angle);
+      ctx.fillStyle = hex;
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.lineTo(-4, -5);
+      ctx.lineTo(-4, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
 }
 
