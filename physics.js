@@ -163,6 +163,62 @@ const Physics = {
     const r = ar + br;
     return dx * dx + dy * dy <= r * r;
   },
+
+  // Electromagnetic focusing, defocusing, stability, and collector capture for moving ions
+  stepIon(ion, level, pinchMode, bounds, dt) {
+    const poles = level.poles || [];
+    const cx = bounds.width * 0.5;
+    const cy = bounds.height * 0.5;
+
+    // 1. Quadrupole pole attraction / repulsion force
+    const q = this.computeQuadrupoleForce(ion, poles);
+    let ax = q.fx * 0.35;
+    let ay = q.fy * 0.35;
+
+    // 2. X-PINCH focuses vertically onto the horizontal beam axis;
+    //    Z-PINCH focuses radially toward the central containment nexus.
+    const isZ = pinchMode === "z-pinch";
+    const dx = cx - ion.x;
+    const dy = cy - ion.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const focusing = ion.polarity > 0 ? !isZ : isZ;
+
+    if (focusing) {
+      // Restoring focusing force toward the beam axis / center
+      const k = isZ ? 0.52 : 0.42;
+      ax += (isZ ? dx * k : 0);
+      ay += dy * k;
+      ion.stability = Math.min(1, (ion.stability ?? 0.6) + dt * 0.38);
+      ion.focused = true;
+    } else {
+      // Gentle defocusing force pushing off-axis ions outward
+      const k = 0.18;
+      ay -= (dy / dist) * k * 140;
+      ion.stability = Math.max(0.15, (ion.stability ?? 0.6) - dt * 0.25);
+      ion.focused = false;
+    }
+
+    ion.vx += ax * dt;
+    ion.vy += ay * dt;
+
+    // Clamp ion speed for smooth, readable motion
+    const mag = Math.hypot(ion.vx, ion.vy) || 1;
+    const maxIonSpeed = 240;
+    if (mag > maxIonSpeed) {
+      ion.vx = (ion.vx / mag) * maxIonSpeed;
+      ion.vy = (ion.vy / mag) * maxIonSpeed;
+    }
+
+    ion.x += ion.vx * dt;
+    ion.y += ion.vy * dt;
+
+    // 3. Collector capture check against the sanctuary vortex (goal)
+    const captured =
+      level.goal &&
+      this.circlesOverlap(ion.x, ion.y, ion.r, level.goal.x, level.goal.y, level.goal.r + 4);
+
+    return { captured, focused: ion.focused, stability: ion.stability };
+  },
 };
 
 window.Physics = Physics;

@@ -186,6 +186,8 @@
       trail: [],
       phase: Math.random() * Math.PI * 2,
       life: 14,
+      stability: 0.6,
+      focused: false,
     });
   }
 
@@ -200,23 +202,34 @@
       const ion = state.ions[i];
       ion.life -= dt;
 
-      // Apply gentle quadrupole field deflection
-      if (state.level && state.level.poles) {
-        const q = window.Physics.computeQuadrupoleForce(ion, state.level.poles);
-        ion.vx += q.fx * 0.35 * dt;
-        ion.vy += q.fy * 0.35 * dt;
-      }
+      const result = window.Physics.stepIon(
+        ion,
+        state.level,
+        state.pinchMode,
+        { width: BASE_WIDTH, height: BASE_HEIGHT },
+        dt
+      );
 
-      // Clamp ion speed for smooth readable motion
-      const mag = Math.hypot(ion.vx, ion.vy) || 1;
-      const maxIonSpeed = 240;
-      if (mag > maxIonSpeed) {
-        ion.vx = (ion.vx / mag) * maxIonSpeed;
-        ion.vy = (ion.vy / mag) * maxIonSpeed;
+      if (result.captured) {
+        const bonus = result.stability >= 0.6 ? 50 : 25;
+        state.score += bonus;
+        audio.playCollect();
+        renderer.spawnBurst(
+          ion.x,
+          ion.y,
+          ion.polarity > 0 ? "#38e8ff" : "#ffb84d",
+          12
+        );
+        renderer.spawnRipple(
+          state.level.goal.x,
+          state.level.goal.y,
+          "#34d399",
+          68
+        );
+        state.ions.splice(i, 1);
+        updateHUD();
+        continue;
       }
-
-      ion.x += ion.vx * dt;
-      ion.y += ion.vy * dt;
 
       ion.trail.push({ x: ion.x, y: ion.y });
       if (ion.trail.length > 10) ion.trail.shift();
