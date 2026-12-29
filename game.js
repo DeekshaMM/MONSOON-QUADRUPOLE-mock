@@ -1,8 +1,14 @@
-// Main game controller for Monsoon Quadrupole
+// Main game controller for Monsoon Quadrupole (1280x720 logical viewport)
 (function () {
+  const BASE_WIDTH = 1280;
+  const BASE_HEIGHT = 720;
+
+  const gameFrame = document.getElementById("gameFrame");
   const canvas = document.getElementById("gameCanvas");
   const hud = document.getElementById("hud");
+  const hudFooter = document.getElementById("hudFooter");
   const hudLevel = document.getElementById("hudLevel");
+  const hudSector = document.getElementById("hudSector");
   const hudCores = document.getElementById("hudCores");
   const hudScore = document.getElementById("hudScore");
   const hudPolarity = document.getElementById("hudPolarity");
@@ -18,6 +24,7 @@
 
   const btnPlay = document.getElementById("btnPlay");
   const btnResume = document.getElementById("btnResume");
+  const btnPause = document.getElementById("btnPause");
   const btnPauseRestart = document.getElementById("btnPauseRestart");
   const btnNextLevel = document.getElementById("btnNextLevel");
   const btnPlayAgain = document.getElementById("btnPlayAgain");
@@ -34,8 +41,9 @@
     player: null,
     score: 0,
     allCoresCollected: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
+    width: BASE_WIDTH,
+    height: BASE_HEIGHT,
+    scale: 1,
     time: 0,
     nextLightning: 5 + Math.random() * 6,
   };
@@ -43,16 +51,32 @@
   const keys = new Set();
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    state.width = window.innerWidth;
-    state.height = window.innerHeight;
-    canvas.width = Math.floor(state.width * dpr);
-    canvas.height = Math.floor(state.height * dpr);
-    renderer.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Fit 1280x720 stage cleanly inside the viewport while preserving 16:9
+    const pad = window.innerWidth <= 720 ? 0 : 24;
+    const availW = Math.max(320, window.innerWidth - pad);
+    const availH = Math.max(180, window.innerHeight - pad);
+    const scale = Math.min(availW / BASE_WIDTH, availH / BASE_HEIGHT);
 
-    if (state.level && state.mode === "playing") {
-      loadLevel(state.levelIndex, false);
+    state.scale = scale;
+    const displayW = Math.floor(BASE_WIDTH * scale);
+    const displayH = Math.floor(BASE_HEIGHT * scale);
+
+    if (gameFrame) {
+      gameFrame.style.width = `${displayW}px`;
+      gameFrame.style.height = `${displayH}px`;
     }
+
+    // Back the canvas with crisp DPR pixels mapped to logical 1280x720 space
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const backingW = Math.floor(BASE_WIDTH * dpr);
+    const backingH = Math.floor(BASE_HEIGHT * dpr);
+
+    if (canvas.width !== backingW || canvas.height !== backingH) {
+      canvas.width = backingW;
+      canvas.height = backingH;
+    }
+
+    renderer.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   function createPlayer(x, y) {
@@ -67,14 +91,11 @@
     };
   }
 
-  function loadLevel(index, keepScore = true) {
+  function loadLevel(index) {
     state.levelIndex = index;
-    state.level = window.buildLevel(index, state.width, state.height);
+    state.level = window.buildLevel(index, BASE_WIDTH, BASE_HEIGHT);
     state.player = createPlayer(state.level.spawn.x, state.level.spawn.y);
     state.allCoresCollected = false;
-    if (!keepScore) {
-      // keep score on resize? keep existing score unchanged
-    }
     updateHUD();
   }
 
@@ -83,6 +104,7 @@
     const total = state.level.cores.length;
     const got = state.level.cores.filter((c) => c.collected).length;
     hudLevel.textContent = `${state.levelIndex + 1} / ${window.LEVEL_DEFS.length}`;
+    if (hudSector) hudSector.textContent = state.level.name;
     hudCores.textContent = `${got} / ${total}`;
     hudScore.textContent = String(state.score);
 
@@ -98,14 +120,20 @@
     levelOverlay.classList.toggle("hidden", mode !== "levelComplete");
     victoryOverlay.classList.toggle("hidden", mode !== "victory");
     hud.classList.toggle("hidden", mode === "menu");
+    if (hudFooter) hudFooter.classList.toggle("hidden", mode === "menu");
   }
 
   function startGame() {
     audio.unlock();
     state.score = 0;
-    loadLevel(0, false);
+    loadLevel(0);
     setMode("playing");
     renderer.spawnRipple(state.player.x, state.player.y, "#38e8ff", 80);
+  }
+
+  function togglePause() {
+    if (state.mode === "playing") setMode("paused");
+    else if (state.mode === "paused") setMode("playing");
   }
 
   function flipPolarity() {
@@ -149,8 +177,8 @@
 
     renderer.updateEffects(
       dt,
-      state.width,
-      state.height,
+      BASE_WIDTH,
+      BASE_HEIGHT,
       state.level ? state.level.wind : null
     );
 
@@ -161,7 +189,7 @@
       state.player,
       input,
       state.level,
-      { width: state.width, height: state.height },
+      { width: BASE_WIDTH, height: BASE_HEIGHT },
       dt
     );
 
@@ -226,7 +254,7 @@
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
     update(dt);
-    renderer.render(state, state.width, state.height, state.time);
+    renderer.render(state, BASE_WIDTH, BASE_HEIGHT, state.time);
     requestAnimationFrame(loop);
   }
 
@@ -245,12 +273,11 @@
       if (state.mode === "playing") flipPolarity();
     } else if (e.code === "KeyR") {
       if (state.mode === "playing" || state.mode === "paused") {
-        loadLevel(state.levelIndex, true);
+        loadLevel(state.levelIndex);
         setMode("playing");
       }
     } else if (e.code === "KeyP" || e.code === "Escape") {
-      if (state.mode === "playing") setMode("paused");
-      else if (state.mode === "paused") setMode("playing");
+      togglePause();
     } else if (e.code === "KeyM") {
       audio.unlock();
       const muted = audio.toggleMute();
@@ -264,16 +291,17 @@
 
   btnPlay.addEventListener("click", startGame);
   btnResume.addEventListener("click", () => setMode("playing"));
+  if (btnPause) btnPause.addEventListener("click", togglePause);
   btnPauseRestart.addEventListener("click", () => {
-    loadLevel(state.levelIndex, true);
+    loadLevel(state.levelIndex);
     setMode("playing");
   });
   btnRestart.addEventListener("click", () => {
-    loadLevel(state.levelIndex, true);
+    loadLevel(state.levelIndex);
     setMode("playing");
   });
   btnNextLevel.addEventListener("click", () => {
-    loadLevel(state.levelIndex + 1, true);
+    loadLevel(state.levelIndex + 1);
     setMode("playing");
   });
   btnPlayAgain.addEventListener("click", startGame);

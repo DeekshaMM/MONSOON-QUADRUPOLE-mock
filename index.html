@@ -2,90 +2,109 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Monsoon Quadrupole</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">
-    <canvas id="gameCanvas" aria-label="Monsoon Quadrupole Game Canvas"></canvas>
+    <main id="stage" class="stage" aria-label="Game Viewport">
+      <div id="gameFrame" class="game-frame">
+        <canvas id="gameCanvas" width="1280" height="720" aria-label="Monsoon Quadrupole Game Canvas"></canvas>
 
-    <!-- HUD -->
-    <div id="hud" class="hud hidden">
-      <div class="hud-group">
-        <div class="hud-item">
-          <span class="hud-label">LEVEL</span>
-          <span id="hudLevel" class="hud-value">1 / 3</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-label">CORES</span>
-          <span id="hudCores" class="hud-value">0 / 0</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-label">SCORE</span>
-          <span id="hudScore" class="hud-value">0</span>
-        </div>
-      </div>
+        <!-- HUD -->
+        <header id="hud" class="hud hidden" aria-label="Heads Up Display">
+          <div class="hud-group">
+            <div class="hud-item">
+              <span class="hud-label">LEVEL</span>
+              <span id="hudLevel" class="hud-value">1 / 3</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">SECTOR</span>
+              <span id="hudSector" class="hud-value">First Squall</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">CORES</span>
+              <span id="hudCores" class="hud-value">0 / 0</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-label">SCORE</span>
+              <span id="hudScore" class="hud-value">0</span>
+            </div>
+          </div>
 
-      <div class="hud-group">
-        <div class="hud-item">
-          <span class="hud-label">POLARITY</span>
-          <span id="hudPolarity" class="hud-badge positive">+ POS</span>
-        </div>
-        <button id="btnMute" class="icon-btn" title="Mute / Unmute (M)" aria-label="Toggle Audio">SFX: ON</button>
-        <button id="btnRestart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">RESTART</button>
-      </div>
-    </div>
+          <div class="hud-group">
+            <div class="hud-item">
+              <span class="hud-label">POLARITY</span>
+              <span id="hudPolarity" class="hud-badge positive">+ POS</span>
+            </div>
+            <button id="btnPause" class="icon-btn" title="Pause Game (P)" aria-label="Pause Game">PAUSE</button>
+            <button id="btnMute" class="icon-btn" title="Mute / Unmute (M)" aria-label="Toggle Audio">SFX: ON</button>
+            <button id="btnRestart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">RESTART</button>
+          </div>
+        </header>
 
-    <!-- Menu Overlay -->
-    <div id="menuOverlay" class="overlay">
-      <div class="panel">
-        <div class="eyebrow">PHASE 1 PROTOTYPE</div>
-        <h1 class="title">MONSOON <span>QUADRUPOLE</span></h1>
-        <p class="subtitle">
-          Navigate the storm using opposing quadrupole fields. Flip your polarity to ride attraction and repulsion currents, collect every rain-core, and reach the sanctuary vortex.
-        </p>
-        <div class="controls-grid">
-          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Steer</span></div>
-          <div><kbd>Space</kbd><span>Flip Polarity</span></div>
-          <div><kbd>R</kbd><span>Restart</span></div>
-          <div><kbd>P</kbd><span>Pause</span></div>
-        </div>
-        <button id="btnPlay" class="primary-btn">ENTER THE STORM</button>
-      </div>
-    </div>
+        <!-- Subtle footer bar inside game frame -->
+        <footer id="hudFooter" class="hud-footer hidden">
+          <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Steer</span>
+          <span><kbd>Space</kbd> Flip Polarity</span>
+          <span><kbd>P</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>M</kbd> Audio</span>
+        </footer>
 
-    <!-- Pause Overlay -->
-    <div id="pauseOverlay" class="overlay hidden">
-      <div class="panel small">
-        <h2 class="title-sm">PAUSED</h2>
-        <p class="subtitle">The monsoon waits for your next pulse.</p>
-        <div class="btn-row">
-          <button id="btnResume" class="primary-btn">RESUME</button>
-          <button id="btnPauseRestart" class="secondary-btn">RESTART</button>
-        </div>
-      </div>
-    </div>
+        <!-- Menu Overlay -->
+        <section id="menuOverlay" class="overlay" aria-label="Main Menu">
+          <div class="panel">
+            <div class="eyebrow">PHASE 2 • 1280×720 STAGE</div>
+            <h1 class="title">MONSOON <span>QUADRUPOLE</span></h1>
+            <p class="subtitle">
+              Navigate the storm using opposing quadrupole fields. Flip your polarity to ride attraction and repulsion currents, collect every rain-core, and reach the sanctuary vortex.
+            </p>
+            <div class="controls-grid">
+              <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Steer</span></div>
+              <div><kbd>Space</kbd><span>Flip Polarity</span></div>
+              <div><kbd>R</kbd><span>Restart</span></div>
+              <div><kbd>P</kbd><span>Pause</span></div>
+            </div>
+            <button id="btnPlay" class="primary-btn">ENTER THE STORM</button>
+          </div>
+        </section>
 
-    <!-- Level Complete Overlay -->
-    <div id="levelOverlay" class="overlay hidden">
-      <div class="panel small">
-        <div class="eyebrow">SANCTUARY REACHED</div>
-        <h2 id="levelOverlayTitle" class="title-sm">LEVEL 1 CLEAR</h2>
-        <p id="levelOverlayStats" class="subtitle"></p>
-        <button id="btnNextLevel" class="primary-btn">NEXT LEVEL</button>
-      </div>
-    </div>
+        <!-- Pause Overlay -->
+        <section id="pauseOverlay" class="overlay hidden" aria-label="Paused">
+          <div class="panel small">
+            <div class="eyebrow">STORM SUSPENDED</div>
+            <h2 class="title-sm">PAUSED</h2>
+            <p class="subtitle">The monsoon waits for your next pulse.</p>
+            <div class="btn-row">
+              <button id="btnResume" class="primary-btn">RESUME</button>
+              <button id="btnPauseRestart" class="secondary-btn">RESTART</button>
+            </div>
+          </div>
+        </section>
 
-    <!-- Victory Overlay -->
-    <div id="victoryOverlay" class="overlay hidden">
-      <div class="panel small">
-        <div class="eyebrow">PHASE 1 COMPLETE</div>
-        <h2 class="title-sm">STORM MASTERED</h2>
-        <p id="victoryStats" class="subtitle"></p>
-        <button id="btnPlayAgain" class="primary-btn">PLAY AGAIN</button>
+        <!-- Level Complete Overlay -->
+        <section id="levelOverlay" class="overlay hidden" aria-label="Level Complete">
+          <div class="panel small">
+            <div class="eyebrow">SANCTUARY REACHED</div>
+            <h2 id="levelOverlayTitle" class="title-sm">LEVEL 1 CLEAR</h2>
+            <p id="levelOverlayStats" class="subtitle"></p>
+            <button id="btnNextLevel" class="primary-btn">NEXT LEVEL</button>
+          </div>
+        </section>
+
+        <!-- Victory Overlay -->
+        <section id="victoryOverlay" class="overlay hidden" aria-label="Victory">
+          <div class="panel small">
+            <div class="eyebrow">PHASE 2 COMPLETE</div>
+            <h2 class="title-sm">STORM MASTERED</h2>
+            <p id="victoryStats" class="subtitle"></p>
+            <button id="btnPlayAgain" class="primary-btn">PLAY AGAIN</button>
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   </div>
 
   <script src="audio.js"></script>
