@@ -24,6 +24,9 @@ const LEVEL_DEFS = [
         bottleneck: { t: 0.5, width: 28 },
       },
     ],
+    movers: [
+      { x: 0.5, y: 0.36, baseX: 0.5, baseY: 0.5, ampX: 0.24, ampY: 0.08, speed: 1.15, r: 16, phase: 0 },
+    ],
   },
   {
     name: "Split Lane Monsoon",
@@ -66,6 +69,10 @@ const LEVEL_DEFS = [
         bottleneck: { t: 0.52, width: 15 },
       },
     ],
+    movers: [
+      { x: 0.5, y: 0.28, baseX: 0.5, baseY: 0.28, ampX: 0.22, ampY: 0.05, speed: 1.35, r: 16, phase: 0 },
+      { x: 0.5, y: 0.72, baseX: 0.5, baseY: 0.72, ampX: 0.22, ampY: 0.05, speed: 1.35, r: 16, phase: Math.PI },
+    ],
   },
   {
     name: "Horseshoe Bend Monsoon",
@@ -96,6 +103,9 @@ const LEVEL_DEFS = [
     channels: [
       { x1: -0.02, y1: 0.22, cx: 0.55, cy: 0.14, x2: 0.86, y2: 0.5, width: 30, bottleneck: { t: 0.6, width: 16 } },
       { x1: 0.86, y1: 0.5, cx: 0.55, cy: 0.86, x2: -0.02, y2: 0.78, width: 30, bottleneck: { t: 0.4, width: 15 } },
+    ],
+    movers: [
+      { x: 0.55, y: 0.22, baseX: 0.52, baseY: 0.5, ampX: 0.3, ampY: 0.28, speed: 1.25, r: 16, phase: 0 },
     ],
   },
 ];
@@ -143,6 +153,18 @@ function buildLevel(index, width, height) {
       y: h.y * height,
       r: h.r,
       label: h.label || "RUNOFF",
+    })),
+    movers: (def.movers || []).map((m) => ({
+      x: m.x * width,
+      y: m.y * height,
+      baseX: m.baseX * width,
+      baseY: m.baseY * height,
+      ampX: m.ampX * width,
+      ampY: m.ampY * height,
+      speed: m.speed,
+      r: m.r,
+      phase: m.phase || 0,
+      trail: [],
     })),
   };
 }

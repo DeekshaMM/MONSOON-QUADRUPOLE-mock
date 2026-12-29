@@ -503,6 +503,18 @@
     return { x, y };
   }
 
+  function updateMovers(dt) {
+    if (!state.level || !state.level.movers) return;
+    for (let i = 0; i < state.level.movers.length; i++) {
+      const m = state.level.movers[i];
+      const t = state.time * m.speed + m.phase;
+      m.x = m.baseX + Math.sin(t) * m.ampX;
+      m.y = m.baseY + Math.sin(t * 2) * m.ampY;
+      m.trail.push({ x: m.x, y: m.y });
+      if (m.trail.length > 14) m.trail.shift();
+    }
+  }
+
   function update(dt) {
     state.time += dt;
 
@@ -535,6 +547,7 @@
 
     state.levelTime += dt;
     updateTide(dt);
+    updateMovers(dt);
     updateIons(dt);
 
     // Decay combo timer

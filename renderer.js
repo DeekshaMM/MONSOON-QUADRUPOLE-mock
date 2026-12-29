@@ -204,6 +204,9 @@ class MonsoonRenderer {
       }
       this.drawGoal(ctx, state.level.goal, state.allCoresCollected, time);
       this.drawCores(ctx, state.level.cores, time);
+      if (state.level.movers && state.level.movers.length > 0) {
+        this.drawMovers(ctx, state.level.movers, time);
+      }
     }
 
     // Moving ion particles
@@ -529,6 +532,50 @@ class MonsoonRenderer {
     }
 
     ctx.restore();
+  }
+
+  drawMovers(ctx, movers, time) {
+    for (let i = 0; i < movers.length; i++) {
+      const m = movers[i];
+      // Smooth glowing trail
+      if (m.trail && m.trail.length > 1) {
+        for (let t = 1; t < m.trail.length; t++) {
+          const prev = m.trail[t - 1];
+          const curr = m.trail[t];
+          const ratio = t / m.trail.length;
+          ctx.strokeStyle = `rgba(192, 132, 252, ${ratio * 0.45})`;
+          ctx.lineWidth = ratio * m.r * 0.9;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(curr.x, curr.y);
+          ctx.stroke();
+        }
+      }
+
+      const pulse = 1 + Math.sin(time * 5 + i) * 0.12;
+      const glow = ctx.createRadialGradient(m.x, m.y, 2, m.x, m.y, m.r * 2.2 * pulse);
+      glow.addColorStop(0, "rgba(216, 180, 254, 0.75)");
+      glow.addColorStop(1, "rgba(192, 132, 252, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r * 2.2 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#3b0764";
+      ctx.strokeStyle = "#d8b4fe";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f3e8ff";
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("MOVER", m.x, m.y - m.r - 8);
+    }
   }
 
   drawIons(ctx, ions, time) {
