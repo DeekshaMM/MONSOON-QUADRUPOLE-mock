@@ -197,6 +197,11 @@ class MonsoonRenderer {
       this.drawCores(ctx, state.level.cores, time);
     }
 
+    // Moving ion particles
+    if (state.ions && state.ions.length > 0) {
+      this.drawIons(ctx, state.ions, time);
+    }
+
     // Ripples
     for (let i = 0; i < this.ripples.length; i++) {
       const rp = this.ripples[i];
@@ -403,6 +408,64 @@ class MonsoonRenderer {
       drawChannel(width + 20, height * 0.14, width * 0.72, height * 0.3, cx, cy, 24);
       drawChannel(-20, height * 0.86, width * 0.28, height * 0.7, cx, cy, 24);
       drawChannel(width + 20, height * 0.86, width * 0.72, height * 0.7, cx, cy, 24);
+    }
+  }
+
+  drawIons(ctx, ions, time) {
+    for (let i = 0; i < ions.length; i++) {
+      const ion = ions[i];
+      const isPos = ion.polarity > 0;
+      const rgb = isPos ? "56, 232, 255" : "255, 184, 77";
+      const hex = isPos ? "#38e8ff" : "#ffb84d";
+      const pulse = 1 + Math.sin(time * 7 + ion.phase) * 0.14;
+
+      // Motion trail
+      if (ion.trail.length > 1) {
+        for (let t = 1; t < ion.trail.length; t++) {
+          const prev = ion.trail[t - 1];
+          const curr = ion.trail[t];
+          const ratio = t / ion.trail.length;
+          ctx.strokeStyle = `rgba(${rgb}, ${ratio * 0.4})`;
+          ctx.lineWidth = ratio * ion.r * 0.9;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(curr.x, curr.y);
+          ctx.stroke();
+        }
+      }
+
+      // Outer ion glow
+      const glow = ctx.createRadialGradient(
+        ion.x,
+        ion.y,
+        1,
+        ion.x,
+        ion.y,
+        ion.r * 2.5 * pulse
+      );
+      glow.addColorStop(0, `rgba(${rgb}, 0.7)`);
+      glow.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(ion.x, ion.y, ion.r * 2.5 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Core circle
+      ctx.fillStyle = isPos ? "#062534" : "#2d1a05";
+      ctx.strokeStyle = hex;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ion.x, ion.y, ion.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Polarity sign (+ / -)
+      ctx.fillStyle = hex;
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isPos ? "+" : "−", ion.x, ion.y + 0.5);
     }
   }
 
