@@ -197,7 +197,8 @@
     const wind = state.level.wind || { x: 20, y: 0 };
     const fromLeft = wind.x >= 0;
     const polarity = Math.random() < 0.5 ? 1 : -1;
-    const speed = 75 + Math.random() * 95;
+    const speedBoost = state.levelIndex >= 2 ? 42 : state.levelIndex === 1 ? 18 : 0;
+    const speed = 75 + speedBoost + Math.random() * 95;
     const baseAngle = fromLeft ? 0 : Math.PI;
     const angle = baseAngle + (Math.random() - 0.5) * 0.45;
     const x = randomizeX
