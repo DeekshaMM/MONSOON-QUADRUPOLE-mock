@@ -10,6 +10,9 @@
   const hudLevel = document.getElementById("hudLevel");
   const hudSector = document.getElementById("hudSector");
   const hudCores = document.getElementById("hudCores");
+  const hudIons = document.getElementById("hudIons");
+  const hudStability = document.getElementById("hudStability");
+  const hudCombo = document.getElementById("hudCombo");
   const hudScore = document.getElementById("hudScore");
   const hudPolarity = document.getElementById("hudPolarity");
   const hudPinch = document.getElementById("hudPinch");
@@ -47,6 +50,10 @@
     tidePhase: "calm", // calm | rising | crest | draining
     tideLevel: 0, // 0..1 flood depth
     tideTimer: 0,
+    combo: 1,
+    comboTimer: 0,
+    capturedIons: 0,
+    hudTick: 0,
     score: 0,
     allCoresCollected: false,
     width: BASE_WIDTH,
@@ -106,6 +113,12 @@
     state.ions = [];
     state.ionSpawnTimer = 0.25;
     state.pinchMode = "x-pinch";
+    state.tidePhase = "calm";
+    state.tideLevel = 0;
+    state.tideTimer = 0;
+    state.combo = 1;
+    state.comboTimer = 0;
+    state.capturedIons = 0;
     state.allCoresCollected = false;
     // Seed initial ions so the storm feels alive immediately
     for (let i = 0; i < 8; i++) {
@@ -215,7 +228,10 @@
       );
 
       if (result.captured) {
-        const bonus = result.stability >= 0.6 ? 50 : 25;
+        state.capturedIons += 1;
+        state.combo = Math.min(8, state.combo + 1);
+        state.comboTimer = 4.5;
+        const bonus = (result.stability >= 0.6 ? 50 : 25) * state.combo;
         state.score += bonus;
         audio.playCollect();
         renderer.spawnBurst(
@@ -257,6 +273,19 @@
     hudLevel.textContent = `${state.levelIndex + 1} / ${window.LEVEL_DEFS.length}`;
     if (hudSector) hudSector.textContent = state.level.name;
     hudCores.textContent = `${got} / ${total}`;
+    if (hudIons) hudIons.textContent = `${state.ions.length} (${state.capturedIons})`;
+    if (hudStability) {
+      let avg = 1;
+      if (state.ions.length > 0) {
+        let sum = 0;
+        for (let i = 0; i < state.ions.length; i++) {
+          sum += state.ions[i].stability ?? 0.6;
+        }
+        avg = sum / state.ions.length;
+      }
+      hudStability.textContent = `${Math.round(avg * 100)}%`;
+    }
+    if (hudCombo) hudCombo.textContent = `×${state.combo}`;
     hudScore.textContent = String(state.score);
 
     const isPos = state.player.polarity > 0;
@@ -270,7 +299,8 @@
     }
 
     if (hudTide) {
-      hudTide.textContent = state.tidePhase.toUpperCase();
+      const secsLeft = Math.max(1, Math.ceil(7 - (state.tideTimer % 7)));
+      hudTide.textContent = `${state.tidePhase.toUpperCase()} ${secsLeft}s`;
       hudTide.className = `hud-badge tide-${state.tidePhase}`;
     }
   }
@@ -282,7 +312,8 @@
     const p = state.tideTimer / 7;
 
     if (p < 1) {
-      state.tidePhase = "calm";
+      state.pinchMode = "x-pinch";
+    state.tidePhase = "calm";
       state.tideLevel = 0.08 + Math.sin(p * Math.PI) * 0.05;
     } else if (p < 2) {
       state.tidePhase = "rising";
@@ -391,6 +422,22 @@
 
     updateTide(dt);
     updateIons(dt);
+
+    // Decay combo timer
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) {
+        state.combo = 1;
+        state.comboTimer = 0;
+      }
+    }
+
+    // Periodic lightweight HUD refresh for stability, ions, and tide countdown
+    state.hudTick += dt;
+    if (state.hudTick >= 0.25) {
+      state.hudTick = 0;
+      updateHUD();
+    }
 
     const input = getInputVector();
     const { bounced } = window.Physics.stepPlayer(
