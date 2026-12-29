@@ -22,10 +22,12 @@
   const pauseOverlay = document.getElementById("pauseOverlay");
   const levelOverlay = document.getElementById("levelOverlay");
   const victoryOverlay = document.getElementById("victoryOverlay");
+  const gameOverOverlay = document.getElementById("gameOverOverlay");
 
   const levelOverlayTitle = document.getElementById("levelOverlayTitle");
   const levelOverlayStats = document.getElementById("levelOverlayStats");
   const victoryStats = document.getElementById("victoryStats");
+  const gameOverStats = document.getElementById("gameOverStats");
 
   const btnPlay = document.getElementById("btnPlay");
   const btnResume = document.getElementById("btnResume");
@@ -33,6 +35,8 @@
   const btnPauseRestart = document.getElementById("btnPauseRestart");
   const btnNextLevel = document.getElementById("btnNextLevel");
   const btnPlayAgain = document.getElementById("btnPlayAgain");
+  const btnRetry = document.getElementById("btnRetry");
+  const btnGameOverMenu = document.getElementById("btnGameOverMenu");
   const btnMute = document.getElementById("btnMute");
   const btnRestart = document.getElementById("btnRestart");
 
@@ -302,6 +306,16 @@
       if (lost) {
         state.ions.splice(i, 1);
         updateHUD();
+        // Trigger Game Over if too many ions are lost to runoff hazards
+        if (state.lostIons >= 8) {
+          if (gameOverStats) {
+            gameOverStats.innerHTML =
+              `<strong>${state.level.name}</strong> lost containment.<br>` +
+              `Score: <strong>${state.score}</strong> • Ions Lost: <strong>${state.lostIons}/8</strong> • Captured: <strong>${state.capturedIons}</strong>`;
+          }
+          setMode("gameover");
+          return;
+        }
         continue;
       }
 
@@ -432,6 +446,7 @@
     pauseOverlay.classList.toggle("hidden", mode !== "paused");
     levelOverlay.classList.toggle("hidden", mode !== "levelComplete");
     victoryOverlay.classList.toggle("hidden", mode !== "victory");
+    if (gameOverOverlay) gameOverOverlay.classList.toggle("hidden", mode !== "gameover");
     hud.classList.toggle("hidden", mode === "menu");
     if (hudFooter) hudFooter.classList.toggle("hidden", mode === "menu");
   }
@@ -601,7 +616,10 @@
           `Combo: <strong>×${state.combo}</strong> • <span style="color:#38e8ff;">Level ${nextNum} Unlocked!</span>`;
         setMode("levelComplete");
       } else {
-        victoryStats.textContent = `All ${window.LEVEL_DEFS.length} sectors cleared. Final score: ${state.score}`;
+        victoryStats.innerHTML =
+          `All <strong>${window.LEVEL_DEFS.length}</strong> sectors cleared!<br>` +
+          `Final Score: <strong>${state.score}</strong> • Captured: <strong>${state.capturedIons}</strong> • Lost: <strong>${state.lostIons}</strong><br>` +
+          `Final Sector Time: <strong>${state.levelTime.toFixed(1)}s</strong>`;
         setMode("victory");
       }
     }
@@ -708,6 +726,15 @@
     setMode("playing");
   });
   btnPlayAgain.addEventListener("click", startGame);
+  if (btnRetry) {
+    btnRetry.addEventListener("click", () => {
+      loadLevel(state.levelIndex);
+      setMode("playing");
+    });
+  }
+  if (btnGameOverMenu) {
+    btnGameOverMenu.addEventListener("click", () => setMode("menu"));
+  }
   btnMute.addEventListener("click", () => {
     audio.unlock();
     const muted = audio.toggleMute();
