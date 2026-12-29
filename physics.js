@@ -1,0 +1,168 @@
+// Physics engine for Monsoon Quadrupole
+const Physics = {
+  // Compute net force on player from all quadrupole poles
+  computeQuadrupoleForce(player, poles) {
+    let fx = 0;
+    let fy = 0;
+    const softening = 2200; // prevents infinite slingshot at pole center
+    const maxForce = 560;
+
+    for (let i = 0; i < poles.length; i++) {
+      const pole = poles[i];
+      const dx = pole.x - player.x;
+      const dy = pole.y - player.y;
+      const distSq = dx * dx + dy * dy;
+      const dist = Math.sqrt(distSq) || 1;
+
+      if (dist > pole.radius * 2.6) continue;
+
+      // Like charges repel (-1), opposite charges attract (+1)
+      const sign = player.polarity * pole.polarity > 0 ? -1 : 1;
+      const mag = (pole.strength * sign) / (distSq + softening);
+      const clampedMag = Math.max(-maxForce, Math.min(maxForce, mag));
+
+      fx += (dx / dist) * clampedMag;
+      fy += (dy / dist) * clampedMag;
+    }
+
+    return { fx, fy };
+  },
+
+  stepPlayer(player, input, level, bounds, dt) {
+    const thrust = 520;
+    const drag = 0.965;
+    const maxSpeed = 420;
+
+    // Input acceleration
+    let ax = input.x * thrust;
+    let ay = input.y * thrust;
+
+    // Monsoon wind drift
+    ax += level.wind.x;
+    ay += level.wind.y;
+
+    // Quadrupole field forces
+    const qForce = this.computeQuadrupoleForce(player, level.poles);
+    ax += qForce.fx;
+    ay += qForce.fy;
+
+    player.vx += ax * dt;
+    player.vy += ay * dt;
+
+    // Apply frame-rate-adjusted drag
+    const damp = Math.pow(drag, dt * 60);
+    player.vx *= damp;
+    player.vy *= damp;
+
+    // Clamp max speed
+    const speed = Math.hypot(player.vx, player.vy);
+    if (speed > maxSpeed) {
+      player.vx = (player.vx / speed) * maxSpeed;
+      player.vy = (player.vy / speed) * maxSpeed;
+    }
+
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    let bounced = false;
+
+    // Arena boundary collision
+    const pad = player.r;
+    if (player.x < pad) {
+      player.x = pad;
+      player.vx = Math.abs(player.vx) * 0.7;
+      bounced = true;
+    } else if (player.x > bounds.width - pad) {
+      player.x = bounds.width - pad;
+      player.vx = -Math.abs(player.vx) * 0.7;
+      bounced = true;
+    }
+
+    if (player.y < pad) {
+      player.y = pad;
+      player.vy = Math.abs(player.vy) * 0.7;
+      bounced = true;
+    } else if (player.y > bounds.height - pad) {
+      player.y = bounds.height - pad;
+      player.vy = -Math.abs(player.vy) * 0.7;
+      bounced = true;
+    }
+
+    // Rectangular obstacle collisions
+    for (let i = 0; i < level.obstacles.length; i++) {
+      const obs = level.obstacles[i];
+      if (this.resolveCircleRect(player, obs)) {
+        bounced = true;
+      }
+    }
+
+    // Pole core solid bump
+    for (let i = 0; i < level.poles.length; i++) {
+      const pole = level.poles[i];
+      const coreR = 18;
+      if (this.resolveCircleStaticCircle(player, pole.x, pole.y, coreR)) {
+        bounced = true;
+      }
+    }
+
+    return { bounced, qForce };
+  },
+
+  resolveCircleRect(circle, rect) {
+    const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.h));
+    const dx = circle.x - closestX;
+    const dy = circle.y - closestY;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq >= circle.r * circle.r) return false;
+
+    const dist = Math.sqrt(distSq) || 0.001;
+    const overlap = circle.r - dist;
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    circle.x += nx * overlap;
+    circle.y += ny * overlap;
+
+    const dot = circle.vx * nx + circle.vy * ny;
+    if (dot < 0) {
+      circle.vx -= 1.65 * dot * nx;
+      circle.vy -= 1.65 * dot * ny;
+    }
+    return true;
+  },
+
+  resolveCircleStaticCircle(circle, cx, cy, cr) {
+    const dx = circle.x - cx;
+    const dy = circle.y - cy;
+    const minDist = circle.r + cr;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq >= minDist * minDist) return false;
+
+    const dist = Math.sqrt(distSq) || 0.001;
+    const overlap = minDist - dist;
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    circle.x += nx * overlap;
+    circle.y += ny * overlap;
+
+    const dot = circle.vx * nx + circle.vy * ny;
+    if (dot < 0) {
+      circle.vx -= 1.7 * dot * nx;
+      circle.vy -= 1.7 * dot * ny;
+    }
+    return true;
+  },
+
+  circlesOverlap(ax, ay, ar, bx, by, br) {
+    const dx = ax - bx;
+    const dy = ay - by;
+    const r = ar + br;
+    return dx * dx + dy * dy <= r * r;
+  },
+};
+
+window.Physics = Physics;
