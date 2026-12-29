@@ -523,14 +523,6 @@ class MonsoonRenderer {
     }
     ctx.stroke();
 
-    // Dangerous overflow warning banner during crest tide
-    if (tidePhase === "crest") {
-      ctx.fillStyle = `rgba(254, 240, 138, ${0.65 + Math.sin(time * 8) * 0.25})`;
-      ctx.font = "bold 11px Segoe UI, sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText("⚠ OVERFLOW SURGE ACTIVE", width - 22, Math.max(88, surfaceY - 12));
-    }
-
     ctx.restore();
   }
 
@@ -852,14 +844,6 @@ class MonsoonRenderer {
     ctx.beginPath();
     ctx.arc(0, 0, goal.r * 0.65, 0, Math.PI * 2);
     ctx.stroke();
-
-    // Dangerous overflow warning banner during crest tide
-    if (tidePhase === "crest") {
-      ctx.fillStyle = `rgba(254, 240, 138, ${0.65 + Math.sin(time * 8) * 0.25})`;
-      ctx.font = "bold 11px Segoe UI, sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText("⚠ OVERFLOW SURGE ACTIVE", width - 22, Math.max(88, surfaceY - 12));
-    }
 
     ctx.restore();
   }

@@ -67,6 +67,7 @@
     levelTime: 0,
     hudTick: 0,
     score: 0,
+    nextIonPolarity: 1,
     allCoresCollected: false,
     width: BASE_WIDTH,
     height: BASE_HEIGHT,
@@ -136,9 +137,10 @@
     state.spillwayOpen = false;
     state.levelTime = 0;
     state.allCoresCollected = false;
+    state.nextIonPolarity = 1;
     // Seed initial ions so the storm feels alive immediately
     for (let i = 0; i < 8; i++) {
-      spawnIon(true);
+      spawnIon(true, i % 2 === 0 ? 1 : -1, i);
     }
     updateHUD();
   }
@@ -212,11 +214,12 @@
     return -1;
   }
 
-  function spawnIon(randomizeX = false) {
+  function spawnIon(randomizeX = false, forcedPolarity = null, laneIndex = null) {
     if (!state.level || state.ions.length >= 24) return;
     const wind = state.level.wind || { x: 20, y: 0 };
     const fromLeft = wind.x >= 0;
-    const polarity = Math.random() < 0.5 ? 1 : -1;
+    const polarity = forcedPolarity || state.nextIonPolarity;
+    state.nextIonPolarity *= -1;
     const speedBoost = state.levelIndex >= 2 ? 42 : state.levelIndex === 1 ? 18 : 0;
     const speed = 75 + speedBoost + Math.random() * 95;
     const baseAngle = fromLeft ? 0 : Math.PI;
@@ -226,7 +229,9 @@
       : fromLeft
       ? -18
       : BASE_WIDTH + 18;
-    const y = 70 + Math.random() * (BASE_HEIGHT - 140);
+    const y = laneIndex !== null
+      ? 100 + laneIndex * ((BASE_HEIGHT - 200) / 7)
+      : 70 + Math.random() * (BASE_HEIGHT - 140);
 
     state.ions.push({
       x,
