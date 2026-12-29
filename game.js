@@ -110,21 +110,54 @@
     updateHUD();
   }
 
+  function togglePole(index) {
+    if (state.mode !== "playing" || !state.level || !state.level.poles[index]) return;
+    const pole = state.level.poles[index];
+    pole.polarity *= -1;
+    pole.flipAnim = 1.0;
+    const color = pole.polarity > 0 ? "#38e8ff" : "#ffb84d";
+    renderer.spawnRipple(pole.x, pole.y, color, 92);
+    renderer.spawnBurst(pole.x, pole.y, color, 10);
+    audio.playFlip(pole.polarity);
+    updateHUD();
+  }
+
   function togglePinchMode() {
     if (state.mode !== "playing" || !state.level) return;
     state.pinchMode = state.pinchMode === "x-pinch" ? "z-pinch" : "x-pinch";
     const isZ = state.pinchMode === "z-pinch";
     const rippleColor = isZ ? "#ff9f1c" : "#38e8ff";
 
-    // Invert all four quadrupole pole polarities when switching pinch state
+    // Invert all four quadrupole pole polarities simultaneously
     for (let i = 0; i < state.level.poles.length; i++) {
       const pole = state.level.poles[i];
       pole.polarity *= -1;
-      renderer.spawnRipple(pole.x, pole.y, rippleColor, 88);
+      pole.flipAnim = 1.0;
+      renderer.spawnRipple(pole.x, pole.y, rippleColor, 92);
+      renderer.spawnBurst(pole.x, pole.y, rippleColor, 8);
     }
 
     audio.playFlip(isZ ? -1 : 1);
     updateHUD();
+  }
+
+  function getCanvasCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * BASE_WIDTH,
+      y: ((clientY - rect.top) / rect.height) * BASE_HEIGHT,
+    };
+  }
+
+  function findPoleAt(x, y) {
+    if (!state.level || !state.level.poles) return -1;
+    for (let i = 0; i < state.level.poles.length; i++) {
+      const pole = state.level.poles[i];
+      if (Math.hypot(x - pole.x, y - pole.y) <= 32) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   function spawnIon(randomizeX = false) {
@@ -289,6 +322,16 @@
       state.level ? state.level.wind : null
     );
 
+    // Decay pole flip animations
+    if (state.level && state.level.poles) {
+      for (let i = 0; i < state.level.poles.length; i++) {
+        const pole = state.level.poles[i];
+        if (pole.flipAnim > 0) {
+          pole.flipAnim = Math.max(0, pole.flipAnim - dt * 3.2);
+        }
+      }
+    }
+
     if (state.mode !== "playing" || !state.level || !state.player) return;
 
     updateIons(dt);
@@ -380,8 +423,16 @@
 
     if (e.code === "Space") {
       if (state.mode === "playing") flipPolarity();
-    } else if (e.code === "KeyE") {
+    } else if (e.code === "KeyE" || e.code === "KeyQ") {
       if (state.mode === "playing") togglePinchMode();
+    } else if (e.code === "Digit1" || e.code === "Numpad1") {
+      togglePole(0);
+    } else if (e.code === "Digit2" || e.code === "Numpad2") {
+      togglePole(1);
+    } else if (e.code === "Digit3" || e.code === "Numpad3") {
+      togglePole(2);
+    } else if (e.code === "Digit4" || e.code === "Numpad4") {
+      togglePole(3);
     } else if (e.code === "KeyR") {
       if (state.mode === "playing" || state.mode === "paused") {
         loadLevel(state.levelIndex);
@@ -398,6 +449,39 @@
 
   window.addEventListener("keyup", (e) => {
     keys.delete(e.code);
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    if (state.mode !== "playing") {
+      canvas.style.cursor = "default";
+      return;
+    }
+    const pt = getCanvasCoords(e.clientX, e.clientY);
+    canvas.style.cursor = findPoleAt(pt.x, pt.y) >= 0 ? "pointer" : "crosshair";
+  });
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (state.mode !== "playing") return;
+    audio.unlock();
+    if (e.button === 2) {
+      flipPolarity();
+      return;
+    }
+    if (e.shiftKey) {
+      togglePinchMode();
+      return;
+    }
+    const pt = getCanvasCoords(e.clientX, e.clientY);
+    const poleIdx = findPoleAt(pt.x, pt.y);
+    if (poleIdx >= 0) {
+      togglePole(poleIdx);
+    } else {
+      flipPolarity();
+    }
+  });
+
+  canvas.addEventListener("contextmenu", (e) => {
+    if (state.mode === "playing") e.preventDefault();
   });
 
   btnPlay.addEventListener("click", startGame);

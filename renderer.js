@@ -547,6 +547,7 @@ class MonsoonRenderer {
       const color = isPos ? "56, 232, 255" : "255, 184, 77";
       const hex = isPos ? "#38e8ff" : "#ffb84d";
       const pulse = 1 + Math.sin(time * 2.5 + i) * 0.06;
+      const flipBoost = pole.flipAnim ? pole.flipAnim : 0;
 
       // Field glow
       const grad = ctx.createRadialGradient(
@@ -555,40 +556,46 @@ class MonsoonRenderer {
         12,
         pole.x,
         pole.y,
-        pole.radius * pulse
+        pole.radius * (pulse + flipBoost * 0.25)
       );
-      grad.addColorStop(0, `rgba(${color}, 0.28)`);
+      grad.addColorStop(0, `rgba(${color}, ${0.28 + flipBoost * 0.35})`);
       grad.addColorStop(0.55, `rgba(${color}, 0.08)`);
       grad.addColorStop(1, `rgba(${color}, 0)`);
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(pole.x, pole.y, pole.radius * pulse, 0, Math.PI * 2);
+      ctx.arc(pole.x, pole.y, pole.radius * (pulse + flipBoost * 0.25), 0, Math.PI * 2);
       ctx.fill();
 
       // Field ring
-      ctx.strokeStyle = `rgba(${color}, 0.24)`;
+      ctx.strokeStyle = `rgba(${color}, ${0.24 + flipBoost * 0.5})`;
       ctx.setLineDash([6, 8]);
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.4 + flipBoost * 1.6;
       ctx.beginPath();
       ctx.arc(pole.x, pole.y, pole.radius * 0.85, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Core node
+      // Core node with flip scale pop
+      const coreR = 18 + flipBoost * 7;
       ctx.fillStyle = "#081c2b";
       ctx.strokeStyle = hex;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3 + flipBoost * 2;
       ctx.beginPath();
-      ctx.arc(pole.x, pole.y, 18, 0, Math.PI * 2);
+      ctx.arc(pole.x, pole.y, coreR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       // Polarity glyph
       ctx.fillStyle = hex;
-      ctx.font = "bold 20px Segoe UI, sans-serif";
+      ctx.font = `bold ${Math.round(20 + flipBoost * 4)}px Segoe UI, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(isPos ? "+" : "−", pole.x, pole.y + 1);
+
+      // Subtle keyboard index tag (1-4)
+      ctx.fillStyle = "rgba(230, 244, 247, 0.7)";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.fillText(String(i + 1), pole.x, pole.y - coreR - 9);
     }
   }
 
