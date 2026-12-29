@@ -3,8 +3,10 @@ class MonsoonAudio {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.bgmMuted = false;
     this.rainNode = null;
     this.rainGain = null;
+    this.bgmTimer = null;
     this.unlocked = false;
   }
 
@@ -18,10 +20,29 @@ class MonsoonAudio {
         this.ctx.resume();
       }
       this.startRainBed();
+      this.startBGM();
       this.unlocked = true;
     } catch (_) {
       // Ignore audio errors on restricted devices
     }
+  }
+
+  startBGM() {
+    if (!this.ctx || this.bgmTimer) return;
+    // Gentle monsoon pentatonic ambient pad
+    const scale = [196.0, 220.0, 261.63, 293.66, 329.63, 392.0];
+    let step = 0;
+    this.bgmTimer = setInterval(() => {
+      if (this.muted || this.bgmMuted || !this.ctx) return;
+      const freq = scale[(step * 2 + (step % 3)) % scale.length];
+      this.playTone(freq, 2.2, "sine", 0.025);
+      step += 1;
+    }, 2400);
+  }
+
+  toggleBGM() {
+    this.bgmMuted = !this.bgmMuted;
+    return this.bgmMuted;
   }
 
   startRainBed() {

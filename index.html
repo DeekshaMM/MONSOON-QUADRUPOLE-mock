@@ -77,18 +77,27 @@
         <!-- Menu Overlay -->
         <section id="menuOverlay" class="overlay" aria-label="Main Menu">
           <div class="panel">
-            <div class="eyebrow">PHASE 2 • 1280×720 STAGE</div>
+            <div class="eyebrow">PHASE 19 • 1280×720 MONSOON EDITION</div>
             <h1 class="title">MONSOON <span>QUADRUPOLE</span></h1>
             <p class="subtitle">
-              Navigate the storm using opposing quadrupole fields. Flip your polarity to ride attraction and repulsion currents, collect every rain-core, and reach the sanctuary vortex.
+              Navigate the storm using opposing quadrupole fields. Flip your polarity, steer ions through winding channels, manage monsoon tides, and reach the sanctuary vortex.
             </p>
+            <div class="level-select" id="levelSelect" aria-label="Level Selection">
+              <button class="lvl-btn" data-level="0">1. Calm Terrace</button>
+              <button class="lvl-btn" data-level="1">2. Split Lane</button>
+              <button class="lvl-btn" data-level="2">3. Horseshoe Bend</button>
+            </div>
             <div class="controls-grid">
               <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Steer</span></div>
               <div><kbd>Space</kbd><span>Flip Polarity</span></div>
-              <div><kbd>R</kbd><span>Restart</span></div>
-              <div><kbd>P</kbd><span>Pause</span></div>
+              <div><kbd>1–4</kbd> / Click<span>Pole Switch</span></div>
+              <div><kbd>E</kbd> / <kbd>F</kbd><span>Pinch / Gate</span></div>
             </div>
-            <button id="btnPlay" class="primary-btn">ENTER THE STORM</button>
+            <div class="btn-row">
+              <button id="btnPlay" class="primary-btn">ENTER THE STORM</button>
+              <button id="btnMenuBGM" class="secondary-btn">BGM: ON</button>
+              <button id="btnMenuSFX" class="secondary-btn">SFX: ON</button>
+            </div>
           </div>
         </section>
 

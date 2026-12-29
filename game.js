@@ -38,6 +38,9 @@
   const btnRetry = document.getElementById("btnRetry");
   const btnGameOverMenu = document.getElementById("btnGameOverMenu");
   const btnMute = document.getElementById("btnMute");
+  const btnMenuBGM = document.getElementById("btnMenuBGM");
+  const btnMenuSFX = document.getElementById("btnMenuSFX");
+  const levelButtons = Array.from(document.querySelectorAll(".lvl-btn"));
   const btnRestart = document.getElementById("btnRestart");
 
   const audio = new window.MonsoonAudio();
@@ -440,6 +443,13 @@
     }
   }
 
+  function refreshLevelSelect() {
+    levelButtons.forEach((btn) => {
+      const idx = Number(btn.dataset.level || 0);
+      btn.disabled = idx + 1 > state.unlockedLevel;
+    });
+  }
+
   function setMode(mode) {
     state.mode = mode;
     menuOverlay.classList.toggle("hidden", mode !== "menu");
@@ -449,6 +459,7 @@
     if (gameOverOverlay) gameOverOverlay.classList.toggle("hidden", mode !== "gameover");
     hud.classList.toggle("hidden", mode === "menu");
     if (hudFooter) hudFooter.classList.toggle("hidden", mode === "menu");
+    if (mode === "menu") refreshLevelSelect();
   }
 
   function startGame() {
@@ -739,6 +750,32 @@
     audio.unlock();
     const muted = audio.toggleMute();
     btnMute.textContent = muted ? "SFX: OFF" : "SFX: ON";
+    if (btnMenuSFX) btnMenuSFX.textContent = muted ? "SFX: OFF" : "SFX: ON";
+  });
+  if (btnMenuSFX) {
+    btnMenuSFX.addEventListener("click", () => {
+      audio.unlock();
+      const muted = audio.toggleMute();
+      btnMute.textContent = muted ? "SFX: OFF" : "SFX: ON";
+      btnMenuSFX.textContent = muted ? "SFX: OFF" : "SFX: ON";
+    });
+  }
+  if (btnMenuBGM) {
+    btnMenuBGM.addEventListener("click", () => {
+      audio.unlock();
+      const off = audio.toggleBGM();
+      btnMenuBGM.textContent = off ? "BGM: OFF" : "BGM: ON";
+    });
+  }
+  levelButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.level || 0);
+      if (idx + 1 > state.unlockedLevel) return;
+      audio.unlock();
+      state.score = 0;
+      loadLevel(idx);
+      setMode("playing");
+    });
   });
 
   resize();
