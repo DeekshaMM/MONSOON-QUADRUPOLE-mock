@@ -426,22 +426,23 @@ class MonsoonRenderer {
   drawHazards(ctx, hazards, time) {
     for (let i = 0; i < hazards.length; i++) {
       const hz = hazards[i];
+      const hr = hz.currentR || hz.r;
       const pulse = 1 + Math.sin(time * 4.5 + i) * 0.08;
       ctx.save();
-      const grad = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.r * 1.15 * pulse);
+      const grad = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hr * 1.15 * pulse);
       grad.addColorStop(0, "rgba(120, 53, 15, 0.72)");
       grad.addColorStop(0.65, "rgba(146, 64, 14, 0.42)");
       grad.addColorStop(1, "rgba(146, 64, 14, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.r * 1.15 * pulse, 0, Math.PI * 2);
+      ctx.arc(hz.x, hz.y, hr * 1.15 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.65)";
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.72)";
       ctx.setLineDash([6, 6]);
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2);
+      ctx.arc(hz.x, hz.y, hr, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -505,6 +506,15 @@ class MonsoonRenderer {
       else ctx.lineTo(x, surfaceY + wave);
     }
     ctx.stroke();
+
+    // Dangerous overflow warning banner during crest tide
+    if (tidePhase === "crest") {
+      ctx.fillStyle = `rgba(254, 240, 138, ${0.65 + Math.sin(time * 8) * 0.25})`;
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("⚠ OVERFLOW SURGE ACTIVE", width - 22, Math.max(88, surfaceY - 12));
+    }
+
     ctx.restore();
   }
 
@@ -782,6 +792,15 @@ class MonsoonRenderer {
     ctx.beginPath();
     ctx.arc(0, 0, goal.r * 0.65, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Dangerous overflow warning banner during crest tide
+    if (tidePhase === "crest") {
+      ctx.fillStyle = `rgba(254, 240, 138, ${0.65 + Math.sin(time * 8) * 0.25})`;
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("⚠ OVERFLOW SURGE ACTIVE", width - 22, Math.max(88, surfaceY - 12));
+    }
+
     ctx.restore();
   }
 

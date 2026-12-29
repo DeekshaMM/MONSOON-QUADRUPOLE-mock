@@ -230,9 +230,16 @@
       state.ionSpawnTimer = Math.max(0.45, 1.05 - state.levelIndex * 0.15);
     }
 
+    // Stronger water surge drift on ions during rising/crest tides
+    const surgeBoost = state.tidePhase === "crest" ? 95 : state.tidePhase === "rising" ? 45 : 0;
+
     for (let i = state.ions.length - 1; i >= 0; i--) {
       const ion = state.ions[i];
       ion.life -= dt;
+
+      if (surgeBoost > 0) {
+        ion.vx += surgeBoost * dt;
+      }
 
       const result = window.Physics.stepIon(
         ion,
@@ -248,12 +255,13 @@
         ion.vy += dirY * 85 * dt;
       }
 
-      // Muddy runoff hazard check (ion loss)
+      // Muddy runoff hazard check (spreading with tide level -> ion loss)
       let lost = false;
       if (state.level.hazards) {
         for (let h = 0; h < state.level.hazards.length; h++) {
           const hz = state.level.hazards[h];
-          if (window.Physics.circlesOverlap(ion.x, ion.y, ion.r, hz.x, hz.y, hz.r)) {
+          const hr = hz.currentR || hz.r;
+          if (window.Physics.circlesOverlap(ion.x, ion.y, ion.r, hz.x, hz.y, hr)) {
             state.lostIons += 1;
             state.combo = 1;
             state.comboTimer = 0;
@@ -375,6 +383,14 @@
       const waterLineY = BASE_HEIGHT - state.tideLevel * (BASE_HEIGHT * 0.42);
       for (let i = 0; i < state.level.poles.length; i++) {
         state.level.poles[i].submerged = state.level.poles[i].y >= waterLineY;
+      }
+    }
+
+    // Spread muddy runoff hazards during rising/crest tide
+    if (state.level && state.level.hazards) {
+      const spreadFactor = 1 + state.tideLevel * 0.45;
+      for (let i = 0; i < state.level.hazards.length; i++) {
+        state.level.hazards[i].currentR = state.level.hazards[i].r * spreadFactor;
       }
     }
 
