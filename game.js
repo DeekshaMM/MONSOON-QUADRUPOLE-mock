@@ -13,6 +13,7 @@
   const hudScore = document.getElementById("hudScore");
   const hudPolarity = document.getElementById("hudPolarity");
   const hudPinch = document.getElementById("hudPinch");
+  const hudTide = document.getElementById("hudTide");
 
   const menuOverlay = document.getElementById("menuOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
@@ -43,6 +44,9 @@
     ions: [],
     ionSpawnTimer: 0,
     pinchMode: "x-pinch", // x-pinch (cyan) | z-pinch (amber)
+    tidePhase: "calm", // calm | rising | crest | draining
+    tideLevel: 0, // 0..1 flood depth
+    tideTimer: 0,
     score: 0,
     allCoresCollected: false,
     width: BASE_WIDTH,
@@ -264,6 +268,44 @@
       hudPinch.textContent = isZ ? "Z-PINCH" : "X-PINCH";
       hudPinch.className = `hud-badge ${isZ ? "z-pinch" : "x-pinch"}`;
     }
+
+    if (hudTide) {
+      hudTide.textContent = state.tidePhase.toUpperCase();
+      hudTide.className = `hud-badge tide-${state.tidePhase}`;
+    }
+  }
+
+  function updateTide(dt) {
+    const cycle = 28; // 7s per phase: calm, rising, crest, draining
+    state.tideTimer = (state.tideTimer + dt) % cycle;
+    const prevPhase = state.tidePhase;
+    const p = state.tideTimer / 7;
+
+    if (p < 1) {
+      state.tidePhase = "calm";
+      state.tideLevel = 0.08 + Math.sin(p * Math.PI) * 0.05;
+    } else if (p < 2) {
+      state.tidePhase = "rising";
+      state.tideLevel = 0.1 + (p - 1) * 0.85;
+    } else if (p < 3) {
+      state.tidePhase = "crest";
+      state.tideLevel = 0.95 - Math.sin((p - 2) * Math.PI) * 0.06;
+    } else {
+      state.tidePhase = "draining";
+      state.tideLevel = 0.95 - (p - 3) * 0.85;
+    }
+
+    // Mark lower poles/control levers as submerged when tide rises high
+    if (state.level && state.level.poles) {
+      const waterLineY = BASE_HEIGHT - state.tideLevel * (BASE_HEIGHT * 0.42);
+      for (let i = 0; i < state.level.poles.length; i++) {
+        state.level.poles[i].submerged = state.level.poles[i].y >= waterLineY;
+      }
+    }
+
+    if (prevPhase !== state.tidePhase) {
+      updateHUD();
+    }
   }
 
   function setMode(mode) {
@@ -347,6 +389,7 @@
 
     if (state.mode !== "playing" || !state.level || !state.player) return;
 
+    updateTide(dt);
     updateIons(dt);
 
     const input = getInputVector();

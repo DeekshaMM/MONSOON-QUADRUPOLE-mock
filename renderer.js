@@ -245,6 +245,11 @@ class MonsoonRenderer {
     }
     ctx.stroke();
 
+    // Monsoon tide flooding overlay
+    if (state.tideLevel > 0.02) {
+      this.drawTideOverlay(ctx, width, height, state.tideLevel, state.tidePhase || "calm", time);
+    }
+
     // Lightning flash overlay
     if (this.flashAlpha > 0) {
       ctx.fillStyle = `rgba(210, 245, 255, ${this.flashAlpha})`;
@@ -410,6 +415,47 @@ class MonsoonRenderer {
       drawChannel(-20, height * 0.86, width * 0.28, height * 0.7, cx, cy, 24);
       drawChannel(width + 20, height * 0.86, width * 0.72, height * 0.7, cx, cy, 24);
     }
+  }
+
+  drawTideOverlay(ctx, width, height, tideLevel, tidePhase, time) {
+    const waterH = tideLevel * (height * 0.42);
+    const surfaceY = height - waterH;
+
+    ctx.save();
+    // Translucent rising floodwater gradient
+    const grad = ctx.createLinearGradient(0, surfaceY, 0, height);
+    grad.addColorStop(0, "rgba(14, 116, 144, 0.28)");
+    grad.addColorStop(1, "rgba(8, 47, 73, 0.56)");
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 28) {
+      const wave =
+        Math.sin(x * 0.012 + time * 2.2) * (4 + tideLevel * 6) +
+        Math.cos(x * 0.024 - time * 1.6) * 2.5;
+      ctx.lineTo(x, surfaceY + wave);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Animated foam crest line
+    ctx.strokeStyle =
+      tidePhase === "crest"
+        ? "rgba(224, 242, 254, 0.72)"
+        : "rgba(186, 230, 253, 0.45)";
+    ctx.lineWidth = tidePhase === "crest" ? 3 : 2;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 28) {
+      const wave =
+        Math.sin(x * 0.012 + time * 2.2) * (4 + tideLevel * 6) +
+        Math.cos(x * 0.024 - time * 1.6) * 2.5;
+      if (x === 0) ctx.moveTo(x, surfaceY + wave);
+      else ctx.lineTo(x, surfaceY + wave);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawIons(ctx, ions, time) {
@@ -593,9 +639,20 @@ class MonsoonRenderer {
       ctx.fillText(isPos ? "+" : "−", pole.x, pole.y + 1);
 
       // Subtle keyboard index tag (1-4)
-      ctx.fillStyle = "rgba(230, 244, 247, 0.7)";
+      ctx.fillStyle = pole.submerged ? "rgba(125, 211, 252, 0.9)" : "rgba(230, 244, 247, 0.7)";
       ctx.font = "bold 10px Segoe UI, sans-serif";
-      ctx.fillText(String(i + 1), pole.x, pole.y - coreR - 9);
+      ctx.fillText(pole.submerged ? `${i + 1} ~` : String(i + 1), pole.x, pole.y - coreR - 9);
+
+      // Submerged lever water ring indicator
+      if (pole.submerged) {
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.65)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.arc(pole.x, pole.y, coreR + 8 + Math.sin(time * 4 + i) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
   }
 

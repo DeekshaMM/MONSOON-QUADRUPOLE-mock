@@ -152,6 +152,27 @@ body {
   box-shadow: 0 0 14px rgba(255, 159, 28, 0.65);
 }
 
+.hud-badge.tide-calm {
+  color: #052c22;
+  background: #6ee7b7;
+}
+
+.hud-badge.tide-rising {
+  color: #052236;
+  background: #38bdf8;
+}
+
+.hud-badge.tide-crest {
+  color: #ffffff;
+  background: #0284c7;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.7);
+}
+
+.hud-badge.tide-draining {
+  color: #1f2937;
+  background: #94a3b8;
+}
+
 .icon-btn {
   background: var(--surface);
   color: var(--text);
