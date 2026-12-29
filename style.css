@@ -140,6 +140,18 @@ body {
   box-shadow: 0 0 12px rgba(255, 184, 77, 0.5);
 }
 
+.hud-badge.x-pinch {
+  color: #03222b;
+  background: #38e8ff;
+  box-shadow: 0 0 12px rgba(56, 232, 255, 0.55);
+}
+
+.hud-badge.z-pinch {
+  color: #2b1602;
+  background: #ff9f1c;
+  box-shadow: 0 0 14px rgba(255, 159, 28, 0.65);
+}
+
 .icon-btn {
   background: var(--surface);
   color: var(--text);

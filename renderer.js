@@ -191,6 +191,7 @@ class MonsoonRenderer {
 
     // Gameplay entities
     if (state.level) {
+      this.drawQuadrupoleField(ctx, state.level.poles, state.pinchMode || "x-pinch", time);
       this.drawPoles(ctx, state.level.poles, time);
       this.drawObstacles(ctx, state.level.obstacles);
       this.drawGoal(ctx, state.level.goal, state.allCoresCollected, time);
@@ -467,6 +468,76 @@ class MonsoonRenderer {
       ctx.textBaseline = "middle";
       ctx.fillText(isPos ? "+" : "−", ion.x, ion.y + 0.5);
     }
+  }
+
+  drawQuadrupoleField(ctx, poles, pinchMode, time) {
+    if (!poles || poles.length < 4) return;
+    const isZ = pinchMode === "z-pinch";
+    const rgb = isZ ? "255, 159, 28" : "56, 232, 255";
+    const hex = isZ ? "#ff9f1c" : "#38e8ff";
+
+    // Compute geometric center of the four poles
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < poles.length; i++) {
+      cx += poles[i].x;
+      cy += poles[i].y;
+    }
+    cx /= poles.length;
+    cy /= poles.length;
+
+    ctx.save();
+    // Central pinch nexus glow
+    const pulse = 1 + Math.sin(time * (isZ ? 5.2 : 3.2)) * 0.14;
+    const nexus = ctx.createRadialGradient(cx, cy, 4, cx, cy, 62 * pulse);
+    nexus.addColorStop(0, `rgba(${rgb}, ${isZ ? 0.36 : 0.24})`);
+    nexus.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = nexus;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 62 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated flux lines connecting poles
+    ctx.strokeStyle = `rgba(${rgb}, ${isZ ? 0.55 : 0.35})`;
+    ctx.lineWidth = isZ ? 2.4 : 1.8;
+    ctx.setLineDash(isZ ? [14, 10] : [8, 12]);
+    ctx.lineDashOffset = -time * (isZ ? 72 : 42);
+
+    if (isZ) {
+      // Z-pinch: amber containment ring linking poles sequentially + vertical pinch axis
+      ctx.beginPath();
+      ctx.moveTo(poles[0].x, poles[0].y);
+      ctx.lineTo(poles[1].x, poles[1].y);
+      ctx.lineTo(poles[3].x, poles[3].y);
+      ctx.lineTo(poles[2].x, poles[2].y);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = `rgba(${rgb}, 0.5)`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // X-pinch: crisp cross-axis beams converging through the center
+      ctx.beginPath();
+      ctx.moveTo(poles[0].x, poles[0].y);
+      ctx.lineTo(poles[3].x, poles[3].y);
+      ctx.moveTo(poles[1].x, poles[1].y);
+      ctx.lineTo(poles[2].x, poles[2].y);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    // Subtle center label
+    ctx.fillStyle = hex;
+    ctx.globalAlpha = 0.75;
+    ctx.font = "bold 10px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(isZ ? "Z-PINCH" : "X-PINCH", cx, cy);
+    ctx.restore();
   }
 
   drawPoles(ctx, poles, time) {

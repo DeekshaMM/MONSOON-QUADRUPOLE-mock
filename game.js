@@ -12,6 +12,7 @@
   const hudCores = document.getElementById("hudCores");
   const hudScore = document.getElementById("hudScore");
   const hudPolarity = document.getElementById("hudPolarity");
+  const hudPinch = document.getElementById("hudPinch");
 
   const menuOverlay = document.getElementById("menuOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
@@ -41,6 +42,7 @@
     player: null,
     ions: [],
     ionSpawnTimer: 0,
+    pinchMode: "x-pinch", // x-pinch (cyan) | z-pinch (amber)
     score: 0,
     allCoresCollected: false,
     width: BASE_WIDTH,
@@ -99,11 +101,29 @@
     state.player = createPlayer(state.level.spawn.x, state.level.spawn.y);
     state.ions = [];
     state.ionSpawnTimer = 0.25;
+    state.pinchMode = "x-pinch";
     state.allCoresCollected = false;
     // Seed initial ions so the storm feels alive immediately
     for (let i = 0; i < 8; i++) {
       spawnIon(true);
     }
+    updateHUD();
+  }
+
+  function togglePinchMode() {
+    if (state.mode !== "playing" || !state.level) return;
+    state.pinchMode = state.pinchMode === "x-pinch" ? "z-pinch" : "x-pinch";
+    const isZ = state.pinchMode === "z-pinch";
+    const rippleColor = isZ ? "#ff9f1c" : "#38e8ff";
+
+    // Invert all four quadrupole pole polarities when switching pinch state
+    for (let i = 0; i < state.level.poles.length; i++) {
+      const pole = state.level.poles[i];
+      pole.polarity *= -1;
+      renderer.spawnRipple(pole.x, pole.y, rippleColor, 88);
+    }
+
+    audio.playFlip(isZ ? -1 : 1);
     updateHUD();
   }
 
@@ -192,6 +212,12 @@
     const isPos = state.player.polarity > 0;
     hudPolarity.textContent = isPos ? "+ POS" : "− NEG";
     hudPolarity.className = `hud-badge ${isPos ? "positive" : "negative"}`;
+
+    if (hudPinch) {
+      const isZ = state.pinchMode === "z-pinch";
+      hudPinch.textContent = isZ ? "Z-PINCH" : "X-PINCH";
+      hudPinch.className = `hud-badge ${isZ ? "z-pinch" : "x-pinch"}`;
+    }
   }
 
   function setMode(mode) {
@@ -354,6 +380,8 @@
 
     if (e.code === "Space") {
       if (state.mode === "playing") flipPolarity();
+    } else if (e.code === "KeyE") {
+      if (state.mode === "playing") togglePinchMode();
     } else if (e.code === "KeyR") {
       if (state.mode === "playing" || state.mode === "paused") {
         loadLevel(state.levelIndex);
