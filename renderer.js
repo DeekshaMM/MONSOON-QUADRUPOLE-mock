@@ -1,4 +1,4 @@
-// HTML5 Canvas 2D renderer for Monsoon Quadrupole
+// HTML5 Canvas 2D renderer for Monsoon Quadrupole (Phase 3: Monsoon Environment)
 class MonsoonRenderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -7,18 +7,18 @@ class MonsoonRenderer {
     this.ripples = [];
     this.particles = [];
     this.flashAlpha = 0;
-    this.initRain(110);
+    this.initRain(140);
   }
 
   initRain(count) {
     this.rain = [];
     for (let i = 0; i < count; i++) {
       this.rain.push({
-        x: Math.random() * 1920,
-        y: Math.random() * 1080,
-        len: 14 + Math.random() * 20,
-        speed: 420 + Math.random() * 340,
-        alpha: 0.1 + Math.random() * 0.22,
+        x: Math.random() * 1280,
+        y: Math.random() * 720,
+        len: 14 + Math.random() * 24,
+        speed: 440 + Math.random() * 340,
+        alpha: 0.08 + Math.random() * 0.2,
       });
     }
   }
@@ -45,21 +45,21 @@ class MonsoonRenderer {
   }
 
   triggerLightning() {
-    this.flashAlpha = 0.22;
+    this.flashAlpha = 0.2;
   }
 
   updateEffects(dt, width, height, wind) {
-    const windDx = wind ? wind.x * 1.6 : 45;
+    const windDx = wind ? wind.x * 1.8 : 42;
     for (let i = 0; i < this.rain.length; i++) {
       const drop = this.rain[i];
       drop.x += windDx * dt;
       drop.y += drop.speed * dt;
       if (drop.y > height + 30) {
         drop.y = -30;
-        drop.x = Math.random() * (width + 200) - 100;
+        drop.x = Math.random() * (width + 180) - 90;
       }
-      if (drop.x > width + 100) drop.x = -100;
-      if (drop.x < -100) drop.x = width + 100;
+      if (drop.x > width + 90) drop.x = -90;
+      if (drop.x < -90) drop.x = width + 90;
     }
 
     for (let i = this.ripples.length - 1; i >= 0; i--) {
@@ -88,52 +88,108 @@ class MonsoonRenderer {
     }
   }
 
+  getTheme(levelIndex) {
+    const themes = [
+      // Level 1: First Squall — misty jade morning monsoon
+      {
+        skyTop: "#133245",
+        skyMid: "#1e4e5f",
+        skyLow: "#2f6c68",
+        mist: "rgba(180, 232, 224, 0.14)",
+        hillFar: "#1a4648",
+        hillMid: "#1d574c",
+        hillNear: "#1b4d3e",
+        terraceBase: ["#1c4f41", "#225e49", "#286c51", "#2e7858"],
+        terraceWater: "rgba(110, 210, 218, 0.22)",
+        stone: "#3e545d",
+        stoneLight: "#607a84",
+        water: "#1c6b7e",
+        foam: "rgba(210, 248, 255, 0.42)",
+      },
+      // Level 2: Crosswind Gate — stormy emerald valley
+      {
+        skyTop: "#102336",
+        skyMid: "#193b4f",
+        skyLow: "#24545c",
+        mist: "rgba(155, 210, 220, 0.12)",
+        hillFar: "#16353d",
+        hillMid: "#194343",
+        hillNear: "#173d36",
+        terraceBase: ["#163c35", "#1b4a3e", "#205746", "#26644f"],
+        terraceWater: "rgba(96, 195, 212, 0.24)",
+        stone: "#374952",
+        stoneLight: "#586f7a",
+        water: "#165c73",
+        foam: "rgba(195, 240, 255, 0.45)",
+      },
+      // Level 3: Quadrupole Eye — deep twilight monsoon sanctuary
+      {
+        skyTop: "#0a1729",
+        skyMid: "#142f49",
+        skyLow: "#1e4b5b",
+        mist: "rgba(140, 220, 235, 0.13)",
+        hillFar: "#112b3a",
+        hillMid: "#143840",
+        hillNear: "#133534",
+        terraceBase: ["#133332", "#17413d", "#1c4f47", "#215c51"],
+        terraceWater: "rgba(86, 206, 228, 0.26)",
+        stone: "#32434f",
+        stoneLight: "#526a78",
+        water: "#15546e",
+        foam: "rgba(180, 242, 255, 0.48)",
+      },
+    ];
+    return themes[levelIndex % themes.length];
+  }
+
   render(state, width, height, time) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, width, height);
 
-    // Background monsoon sky gradient
-    const bg = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.35,
-      40,
-      width * 0.5,
-      height * 0.5,
-      Math.max(width, height) * 0.78
-    );
-    bg.addColorStop(0, "#12344f");
-    bg.addColorStop(0.55, "#0b2030");
-    bg.addColorStop(1, "#051018");
-    ctx.fillStyle = bg;
+    const levelIndex = state.level ? state.level.index : 0;
+    const theme = this.getTheme(levelIndex);
+
+    // 1. Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, theme.skyTop);
+    sky.addColorStop(0.5, theme.skyMid);
+    sky.addColorStop(1, theme.skyLow);
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle atmospheric grid
-    ctx.strokeStyle = "rgba(126, 214, 223, 0.045)";
-    ctx.lineWidth = 1;
-    const step = 64;
-    ctx.beginPath();
-    for (let x = 0; x < width; x += step) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-    }
-    for (let y = 0; y < height; y += step) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-    }
-    ctx.stroke();
+    // 2. Layered monsoon hills
+    this.drawHills(ctx, width, height, levelIndex, theme, time);
 
-    // Rain streaks
-    const windRatio = state.level ? state.level.wind.x * 0.035 : 1.5;
-    ctx.strokeStyle = "rgba(180, 232, 245, 0.2)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    for (let i = 0; i < this.rain.length; i++) {
-      const drop = this.rain[i];
-      ctx.moveTo(drop.x, drop.y);
-      ctx.lineTo(drop.x + windRatio * 4, drop.y + drop.len);
-    }
-    ctx.stroke();
+    // 3. Soft drifting mist band
+    const mistY = height * 0.36 + Math.sin(time * 0.35) * 8;
+    const mist = ctx.createLinearGradient(0, mistY - 60, 0, mistY + 90);
+    mist.addColorStop(0, "rgba(255,255,255,0)");
+    mist.addColorStop(0.5, theme.mist);
+    mist.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, mistY - 60, width, 150);
 
+    // 4. Stepped paddy terraces
+    this.drawPaddyTerraces(ctx, width, height, levelIndex, theme, time);
+
+    // 5. Stone water channels with flowing water
+    this.drawStoneChannels(ctx, width, height, levelIndex, theme, time);
+
+    // 6. Subtle atmospheric vignette for gameplay readability
+    const vig = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.25,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.72
+    );
+    vig.addColorStop(0, "rgba(5, 16, 24, 0.04)");
+    vig.addColorStop(1, "rgba(4, 12, 20, 0.42)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, width, height);
+
+    // Gameplay entities
     if (state.level) {
       this.drawPoles(ctx, state.level.poles, time);
       this.drawObstacles(ctx, state.level.obstacles);
@@ -171,10 +227,182 @@ class MonsoonRenderer {
       ctx.restore();
     }
 
+    // Rain streaks in foreground
+    const windRatio = state.level ? state.level.wind.x * 0.04 : 1.5;
+    ctx.strokeStyle = "rgba(200, 240, 250, 0.2)";
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    for (let i = 0; i < this.rain.length; i++) {
+      const drop = this.rain[i];
+      ctx.moveTo(drop.x, drop.y);
+      ctx.lineTo(drop.x + windRatio * 4, drop.y + drop.len);
+    }
+    ctx.stroke();
+
     // Lightning flash overlay
     if (this.flashAlpha > 0) {
       ctx.fillStyle = `rgba(210, 245, 255, ${this.flashAlpha})`;
       ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  drawHills(ctx, width, height, levelIndex, theme, time) {
+    const drawRidge = (baseY, amp, freq, phase, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      for (let x = 0; x <= width; x += 24) {
+        const y =
+          baseY +
+          Math.sin(x * freq + phase) * amp +
+          Math.cos(x * freq * 0.55 - phase * 0.7) * (amp * 0.45);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const drift = time * 0.05;
+    if (levelIndex === 0) {
+      drawRidge(height * 0.26, 48, 0.0045, 0.4 + drift * 0.2, theme.hillFar);
+      drawRidge(height * 0.36, 36, 0.0058, 1.8 - drift * 0.15, theme.hillMid);
+      drawRidge(height * 0.48, 28, 0.007, 3.1, theme.hillNear);
+    } else if (levelIndex === 1) {
+      drawRidge(height * 0.24, 62, 0.0052, 1.1 + drift * 0.2, theme.hillFar);
+      drawRidge(height * 0.34, 46, 0.0068, 2.7 - drift * 0.15, theme.hillMid);
+      drawRidge(height * 0.46, 34, 0.008, 0.3, theme.hillNear);
+    } else {
+      drawRidge(height * 0.22, 54, 0.0048, 2.2 + drift * 0.2, theme.hillFar);
+      drawRidge(height * 0.33, 42, 0.0062, 0.9 - drift * 0.15, theme.hillMid);
+      drawRidge(height * 0.45, 30, 0.0074, 4.0, theme.hillNear);
+    }
+  }
+
+  drawPaddyTerraces(ctx, width, height, levelIndex, theme, time) {
+    const rows = 4;
+    const startY = height * 0.5;
+    const bandH = (height - startY) / rows;
+
+    for (let r = 0; r < rows; r++) {
+      const y = startY + r * bandH;
+      const curve = (levelIndex === 1 ? -1 : 1) * (16 + r * 6);
+      const shimmer = 0.04 + Math.sin(time * 1.4 + r * 1.3) * 0.025;
+
+      // Terrace soil/crop band
+      ctx.fillStyle = theme.terraceBase[r % theme.terraceBase.length];
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(
+        width * 0.32,
+        y - curve,
+        width * 0.68,
+        y + curve,
+        width,
+        y - curve * 0.2
+      );
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Flooded rice paddy water reflection strip
+      ctx.fillStyle = theme.terraceWater;
+      ctx.beginPath();
+      ctx.moveTo(0, y + 6);
+      ctx.bezierCurveTo(
+        width * 0.32,
+        y + 6 - curve,
+        width * 0.68,
+        y + 6 + curve,
+        width,
+        y + 6 - curve * 0.2
+      );
+      ctx.lineTo(width, y + bandH * 0.56);
+      ctx.lineTo(0, y + bandH * 0.56);
+      ctx.closePath();
+      ctx.fill();
+
+      // Terrace mud/stone bund ridge
+      ctx.strokeStyle = `rgba(180, 232, 224, ${0.14 + shimmer})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(
+        width * 0.32,
+        y - curve,
+        width * 0.68,
+        y + curve,
+        width,
+        y - curve * 0.2
+      );
+      ctx.stroke();
+    }
+  }
+
+  drawStoneChannels(ctx, width, height, levelIndex, theme, time) {
+    const drawChannel = (x1, y1, cx, cy, x2, y2, w) => {
+      // Outer stone embankment
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = theme.stone;
+      ctx.lineWidth = w + 18;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+
+      // Stone highlight edge
+      ctx.strokeStyle = theme.stoneLight;
+      ctx.lineWidth = w + 8;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+
+      // Inner water bed
+      ctx.strokeStyle = theme.water;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+
+      // Animated flowing water streaks
+      ctx.strokeStyle = theme.foam;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([28, 36]);
+      ctx.lineDashOffset = -time * 68;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+
+      ctx.lineDashOffset = -time * 48 + 20;
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (levelIndex === 0) {
+      // Gentle S-channel across the paddy terraces
+      drawChannel(-20, height * 0.72, width * 0.45, height * 0.56, width + 20, height * 0.78, 32);
+    } else if (levelIndex === 1) {
+      // Twin crossing stone channels framing the crosswind gate
+      drawChannel(-20, height * 0.3, width * 0.5, height * 0.48, width + 20, height * 0.24, 28);
+      drawChannel(-20, height * 0.82, width * 0.5, height * 0.64, width + 20, height * 0.86, 30);
+    } else {
+      // Four radial aqueducts converging toward the quadrupole eye
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      drawChannel(-20, height * 0.14, width * 0.28, height * 0.3, cx, cy, 24);
+      drawChannel(width + 20, height * 0.14, width * 0.72, height * 0.3, cx, cy, 24);
+      drawChannel(-20, height * 0.86, width * 0.28, height * 0.7, cx, cy, 24);
+      drawChannel(width + 20, height * 0.86, width * 0.72, height * 0.7, cx, cy, 24);
     }
   }
 
@@ -204,7 +432,7 @@ class MonsoonRenderer {
       ctx.fill();
 
       // Field ring
-      ctx.strokeStyle = `rgba(${color}, 0.22)`;
+      ctx.strokeStyle = `rgba(${color}, 0.24)`;
       ctx.setLineDash([6, 8]);
       ctx.lineWidth = 1.4;
       ctx.beginPath();
@@ -233,8 +461,8 @@ class MonsoonRenderer {
   drawObstacles(ctx, obstacles) {
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
-      ctx.fillStyle = "rgba(18, 44, 66, 0.92)";
-      ctx.strokeStyle = "rgba(126, 214, 223, 0.35)";
+      ctx.fillStyle = "rgba(44, 64, 74, 0.94)";
+      ctx.strokeStyle = "rgba(150, 200, 210, 0.42)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
