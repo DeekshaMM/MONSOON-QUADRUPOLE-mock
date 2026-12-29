@@ -19,6 +19,15 @@ const LEVEL_DEFS = [
       { x: 0.69, y: 0.5 },
     ],
     obstacles: [],
+    channels: [
+      {
+        x1: -0.02, y1: 0.72,
+        cx: 0.45, cy: 0.56,
+        x2: 1.02, y2: 0.78,
+        width: 34,
+        bottleneck: { t: 0.5, width: 20 },
+      },
+    ],
   },
   {
     name: "Crosswind Gate",
@@ -41,6 +50,22 @@ const LEVEL_DEFS = [
     obstacles: [
       { x: 0.36, y: 0.54, w: 0.03, h: 0.24 },
       { x: 0.61, y: 0.22, w: 0.03, h: 0.24 },
+    ],
+    channels: [
+      {
+        x1: -0.02, y1: 0.3,
+        cx: 0.5, cy: 0.48,
+        x2: 1.02, y2: 0.24,
+        width: 30,
+        bottleneck: { t: 0.52, width: 16 },
+      },
+      {
+        x1: -0.02, y1: 0.82,
+        cx: 0.5, cy: 0.64,
+        x2: 1.02, y2: 0.86,
+        width: 32,
+        bottleneck: { t: 0.46, width: 18 },
+      },
     ],
   },
   {
@@ -65,6 +90,12 @@ const LEVEL_DEFS = [
     obstacles: [
       { x: 0.46, y: 0.36, w: 0.08, h: 0.025 },
       { x: 0.46, y: 0.615, w: 0.08, h: 0.025 },
+    ],
+    channels: [
+      { x1: -0.02, y1: 0.14, cx: 0.28, cy: 0.3, x2: 0.5, y2: 0.5, width: 26, bottleneck: { t: 0.65, width: 15 } },
+      { x1: 1.02, y1: 0.14, cx: 0.72, cy: 0.3, x2: 0.5, y2: 0.5, width: 26, bottleneck: { t: 0.65, width: 15 } },
+      { x1: -0.02, y1: 0.86, cx: 0.28, cy: 0.7, x2: 0.5, y2: 0.5, width: 26, bottleneck: { t: 0.65, width: 15 } },
+      { x1: 1.02, y1: 0.86, cx: 0.72, cy: 0.7, x2: 0.5, y2: 0.5, width: 26, bottleneck: { t: 0.65, width: 15 } },
     ],
   },
 ];
@@ -96,6 +127,16 @@ function buildLevel(index, width, height) {
       y: o.y * height,
       w: o.w * width,
       h: o.h * height,
+    })),
+    channels: (def.channels || []).map((ch) => ({
+      x1: ch.x1 * width,
+      y1: ch.y1 * height,
+      cx: ch.cx * width,
+      cy: ch.cy * height,
+      x2: ch.x2 * width,
+      y2: ch.y2 * height,
+      width: ch.width,
+      bottleneck: ch.bottleneck ? { ...ch.bottleneck } : null,
     })),
   };
 }

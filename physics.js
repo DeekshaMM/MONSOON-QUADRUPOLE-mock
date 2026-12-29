@@ -96,6 +96,13 @@ const Physics = {
       }
     }
 
+    // Winding water channel flow & bottleneck restriction
+    if (level.channels && level.channels.length > 0) {
+      if (this.applyChannelPhysics(player, level.channels, dt)) {
+        bounced = true;
+      }
+    }
+
     // Pole core solid bump
     for (let i = 0; i < level.poles.length; i++) {
       const pole = level.poles[i];
@@ -218,6 +225,65 @@ const Physics = {
       this.circlesOverlap(ion.x, ion.y, ion.r, level.goal.x, level.goal.y, level.goal.r + 4);
 
     return { captured, focused: ion.focused, stability: ion.stability };
+  },
+
+  // Evaluate a point on a quadratic Bézier water channel
+  sampleChannelPoint(ch, t) {
+    const mt = 1 - t;
+    const x = mt * mt * ch.x1 + 2 * mt * t * ch.cx + t * t * ch.x2;
+    const y = mt * mt * ch.y1 + 2 * mt * t * ch.cy + t * t * ch.y2;
+    const tx = 2 * mt * (ch.cx - ch.x1) + 2 * t * (ch.x2 - ch.cx);
+    const ty = 2 * mt * (ch.cy - ch.y1) + 2 * t * (ch.y2 - ch.cy);
+    const tLen = Math.hypot(tx, ty) || 1;
+    return { x, y, dx: tx / tLen, dy: ty / tLen };
+  },
+
+  // Smooth channel width factoring in any bottleneck restriction
+  getChannelWidthAt(ch, t) {
+    if (!ch.bottleneck) return ch.width;
+    const d = Math.abs(t - ch.bottleneck.t);
+    const influence = Math.max(0, 1 - d / 0.22);
+    return ch.width - (ch.width - ch.bottleneck.width) * influence * influence;
+  },
+
+  // Apply curved water current inside channels and bottleneck damping
+  applyChannelPhysics(entity, channels, dt) {
+    let hitWall = false;
+    const samples = 16;
+    for (let c = 0; c < channels.length; c++) {
+      const ch = channels[c];
+      let bestDist = Infinity;
+      let bestSample = null;
+      let bestT = 0;
+
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const pt = this.sampleChannelPoint(ch, t);
+        const dist = Math.hypot(entity.x - pt.x, entity.y - pt.y);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestSample = pt;
+          bestT = t;
+        }
+      }
+
+      if (!bestSample) continue;
+      const halfW = this.getChannelWidthAt(ch, bestT) * 0.5;
+      if (bestDist <= halfW + entity.r) {
+        // Gentle flowing water boost along channel tangent
+        const flowSpeed = ch.bottleneck && Math.abs(bestT - ch.bottleneck.t) < 0.14 ? 85 : 52;
+        entity.vx += bestSample.dx * flowSpeed * dt;
+        entity.vy += bestSample.dy * flowSpeed * dt;
+
+        // Bottleneck drag restriction when brushing the narrowed stone lip
+        if (bestDist > halfW) {
+          entity.vx *= Math.pow(0.92, dt * 60);
+          entity.vy *= Math.pow(0.92, dt * 60);
+          hitWall = true;
+        }
+      }
+    }
+    return hitWall;
   },
 };
 
