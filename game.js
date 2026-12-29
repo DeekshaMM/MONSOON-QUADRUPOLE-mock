@@ -53,6 +53,8 @@
     combo: 1,
     comboTimer: 0,
     capturedIons: 0,
+    lostIons: 0,
+    splitterMode: "upper", // upper | lower (toggled with F)
     unlockedLevel: Number(localStorage.getItem("mq_unlocked_level") || 1),
     levelTime: 0,
     hudTick: 0,
@@ -121,6 +123,8 @@
     state.combo = 1;
     state.comboTimer = 0;
     state.capturedIons = 0;
+    state.lostIons = 0;
+    state.splitterMode = "upper";
     state.levelTime = 0;
     state.allCoresCollected = false;
     // Seed initial ions so the storm feels alive immediately
@@ -140,6 +144,14 @@
     renderer.spawnBurst(pole.x, pole.y, color, 10);
     audio.playFlip(pole.polarity);
     updateHUD();
+  }
+
+  function toggleSplitter() {
+    if (state.mode !== "playing") return;
+    state.splitterMode = state.splitterMode === "upper" ? "lower" : "upper";
+    const isUp = state.splitterMode === "upper";
+    audio.playFlip(isUp ? 1 : -1);
+    renderer.spawnRipple(BASE_WIDTH * 0.45, BASE_HEIGHT * 0.5, isUp ? "#38e8ff" : "#ffb84d", 68);
   }
 
   function togglePinchMode() {
@@ -229,6 +241,35 @@
         { width: BASE_WIDTH, height: BASE_HEIGHT },
         dt
       );
+
+      // Splitter routing near center fork (toggled with F)
+      if (ion.x > BASE_WIDTH * 0.3 && ion.x < BASE_WIDTH * 0.52) {
+        const dirY = state.splitterMode === "upper" ? -1 : 1;
+        ion.vy += dirY * 85 * dt;
+      }
+
+      // Muddy runoff hazard check (ion loss)
+      let lost = false;
+      if (state.level.hazards) {
+        for (let h = 0; h < state.level.hazards.length; h++) {
+          const hz = state.level.hazards[h];
+          if (window.Physics.circlesOverlap(ion.x, ion.y, ion.r, hz.x, hz.y, hz.r)) {
+            state.lostIons += 1;
+            state.combo = 1;
+            state.comboTimer = 0;
+            audio.playBounce();
+            renderer.spawnBurst(ion.x, ion.y, "#b45309", 10);
+            renderer.spawnRipple(hz.x, hz.y, "#d97706", hz.r + 18);
+            lost = true;
+            break;
+          }
+        }
+      }
+      if (lost) {
+        state.ions.splice(i, 1);
+        updateHUD();
+        continue;
+      }
 
       if (result.captured) {
         state.capturedIons += 1;
@@ -545,6 +586,8 @@
 
     if (e.code === "Space") {
       if (state.mode === "playing") flipPolarity();
+    } else if (e.code === "KeyF") {
+      toggleSplitter();
     } else if (e.code === "KeyE" || e.code === "KeyQ") {
       if (state.mode === "playing") togglePinchMode();
     } else if (e.code === "Digit1" || e.code === "Numpad1") {

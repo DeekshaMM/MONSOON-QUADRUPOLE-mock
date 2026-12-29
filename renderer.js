@@ -191,9 +191,15 @@ class MonsoonRenderer {
 
     // Gameplay entities
     if (state.level) {
+      if (state.level.hazards && state.level.hazards.length > 0) {
+        this.drawHazards(ctx, state.level.hazards, time);
+      }
       this.drawQuadrupoleField(ctx, state.level.poles, state.pinchMode || "x-pinch", time);
       this.drawPoles(ctx, state.level.poles, time);
       this.drawObstacles(ctx, state.level.obstacles);
+      if (state.level.index === 1) {
+        this.drawSplitterIndicator(ctx, width * 0.455, height * 0.5, state.splitterMode || "upper", time);
+      }
       this.drawGoal(ctx, state.level.goal, state.allCoresCollected, time);
       this.drawCores(ctx, state.level.cores, time);
     }
@@ -415,6 +421,50 @@ class MonsoonRenderer {
       drawChannel(-20, height * 0.86, width * 0.28, height * 0.7, cx, cy, 24);
       drawChannel(width + 20, height * 0.86, width * 0.72, height * 0.7, cx, cy, 24);
     }
+  }
+
+  drawHazards(ctx, hazards, time) {
+    for (let i = 0; i < hazards.length; i++) {
+      const hz = hazards[i];
+      const pulse = 1 + Math.sin(time * 4.5 + i) * 0.08;
+      ctx.save();
+      const grad = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.r * 1.15 * pulse);
+      grad.addColorStop(0, "rgba(120, 53, 15, 0.72)");
+      grad.addColorStop(0.65, "rgba(146, 64, 14, 0.42)");
+      grad.addColorStop(1, "rgba(146, 64, 14, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.r * 1.15 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.65)";
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`! ${hz.label}`, hz.x, hz.y);
+      ctx.restore();
+    }
+  }
+
+  drawSplitterIndicator(ctx, x, y, splitterMode, time) {
+    const isUp = splitterMode === "upper";
+    const color = isUp ? "#38e8ff" : "#ffb84d";
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.85 + Math.sin(time * 6) * 0.15;
+    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(isUp ? "▲ SPLIT [F]" : "▼ SPLIT [F]", 0, isUp ? -46 : 52);
+    ctx.restore();
   }
 
   drawTideOverlay(ctx, width, height, tideLevel, tidePhase, time) {

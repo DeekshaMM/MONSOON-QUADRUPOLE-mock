@@ -46,6 +46,10 @@ const LEVEL_DEFS = [
       // Central splitter stone island separating upper and lower lanes
       { x: 0.43, y: 0.45, w: 0.055, h: 0.1 },
     ],
+    hazards: [
+      { x: 0.56, y: 0.5, r: 34, label: "RUNOFF" },
+      { x: 0.78, y: 0.18, r: 28, label: "MUD" },
+    ],
     channels: [
       {
         x1: -0.02, y1: 0.48,
@@ -85,6 +89,10 @@ const LEVEL_DEFS = [
     obstacles: [
       { x: 0.46, y: 0.36, w: 0.08, h: 0.025 },
       { x: 0.46, y: 0.615, w: 0.08, h: 0.025 },
+    ],
+    hazards: [
+      { x: 0.28, y: 0.5, r: 30, label: "RUNOFF" },
+      { x: 0.72, y: 0.5, r: 30, label: "RUNOFF" },
     ],
     channels: [
       { x1: -0.02, y1: 0.14, cx: 0.28, cy: 0.3, x2: 0.5, y2: 0.5, width: 26, bottleneck: { t: 0.65, width: 15 } },
@@ -132,6 +140,12 @@ function buildLevel(index, width, height) {
       y2: ch.y2 * height,
       width: ch.width,
       bottleneck: ch.bottleneck ? { ...ch.bottleneck } : null,
+    })),
+    hazards: (def.hazards || []).map((h) => ({
+      x: h.x * width,
+      y: h.y * height,
+      r: h.r,
+      label: h.label || "RUNOFF",
     })),
   };
 }
