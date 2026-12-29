@@ -55,6 +55,7 @@
     capturedIons: 0,
     lostIons: 0,
     splitterMode: "upper", // upper | lower (toggled with F)
+    spillwayOpen: false, // Level 3 spillway diversion gate (toggled with F)
     unlockedLevel: Number(localStorage.getItem("mq_unlocked_level") || 1),
     levelTime: 0,
     hudTick: 0,
@@ -125,6 +126,7 @@
     state.capturedIons = 0;
     state.lostIons = 0;
     state.splitterMode = "upper";
+    state.spillwayOpen = false;
     state.levelTime = 0;
     state.allCoresCollected = false;
     // Seed initial ions so the storm feels alive immediately
@@ -148,6 +150,17 @@
 
   function toggleSplitter() {
     if (state.mode !== "playing") return;
+    if (state.level && state.level.index === 2) {
+      state.spillwayOpen = !state.spillwayOpen;
+      audio.playFlip(state.spillwayOpen ? 1 : -1);
+      renderer.spawnRipple(
+        BASE_WIDTH * 0.78,
+        BASE_HEIGHT * 0.5,
+        state.spillwayOpen ? "#34d399" : "#f59e0b",
+        86
+      );
+      return;
+    }
     state.splitterMode = state.splitterMode === "upper" ? "lower" : "upper";
     const isUp = state.splitterMode === "upper";
     audio.playFlip(isUp ? 1 : -1);
@@ -250,10 +263,22 @@
         dt
       );
 
-      // Splitter routing near center fork (toggled with F)
-      if (ion.x > BASE_WIDTH * 0.3 && ion.x < BASE_WIDTH * 0.52) {
+      // Splitter routing near center fork (toggled with F on Level 2)
+      if (state.level.index === 1 && ion.x > BASE_WIDTH * 0.3 && ion.x < BASE_WIDTH * 0.52) {
         const dirY = state.splitterMode === "upper" ? -1 : 1;
         ion.vy += dirY * 85 * dt;
+      }
+
+      // Curvature compensation on Level 3 Horseshoe Bend apex
+      if (state.level.index === 2 && ion.x > BASE_WIDTH * 0.6) {
+        const cx = BASE_WIDTH * 0.48;
+        const cy = BASE_HEIGHT * 0.5;
+        const dx = cx - ion.x;
+        const dy = cy - ion.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const comp = state.spillwayOpen ? 105 : 70;
+        ion.vx += (dx / d) * comp * dt;
+        ion.vy += (dy / d) * comp * dt;
       }
 
       // Muddy runoff hazard check (spreading with tide level -> ion loss)
@@ -387,9 +412,10 @@
       }
     }
 
-    // Spread muddy runoff hazards during rising/crest tide
+    // Spread muddy runoff hazards during rising/crest tide (reduced when spillway is open)
     if (state.level && state.level.hazards) {
-      const spreadFactor = 1 + state.tideLevel * 0.45;
+      const relief = state.spillwayOpen ? 0.5 : 1;
+      const spreadFactor = 1 + state.tideLevel * 0.45 * relief;
       for (let i = 0; i < state.level.hazards.length; i++) {
         state.level.hazards[i].currentR = state.level.hazards[i].r * spreadFactor;
       }

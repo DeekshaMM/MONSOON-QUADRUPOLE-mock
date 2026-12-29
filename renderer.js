@@ -199,6 +199,8 @@ class MonsoonRenderer {
       this.drawObstacles(ctx, state.level.obstacles);
       if (state.level.index === 1) {
         this.drawSplitterIndicator(ctx, width * 0.455, height * 0.5, state.splitterMode || "upper", time);
+      } else if (state.level.index === 2) {
+        this.drawSpillwayIndicator(ctx, width * 0.78, height * 0.5, Boolean(state.spillwayOpen), time);
       }
       this.drawGoal(ctx, state.level.goal, state.allCoresCollected, time);
       this.drawCores(ctx, state.level.cores, time);
@@ -465,6 +467,17 @@ class MonsoonRenderer {
     ctx.font = "bold 11px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(isUp ? "▲ SPLIT [F]" : "▼ SPLIT [F]", 0, isUp ? -46 : 52);
+    ctx.restore();
+  }
+
+  drawSpillwayIndicator(ctx, x, y, spillwayOpen, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = spillwayOpen ? "#34d399" : "#fbbf24";
+    ctx.globalAlpha = 0.85 + Math.sin(time * 6) * 0.15;
+    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(spillwayOpen ? "SPILLWAY OPEN [F]" : "SPILLWAY SHUT [F]", 0, -44);
     ctx.restore();
   }
 
