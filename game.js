@@ -53,6 +53,8 @@
     combo: 1,
     comboTimer: 0,
     capturedIons: 0,
+    unlockedLevel: Number(localStorage.getItem("mq_unlocked_level") || 1),
+    levelTime: 0,
     hudTick: 0,
     score: 0,
     allCoresCollected: false,
@@ -119,6 +121,7 @@
     state.combo = 1;
     state.comboTimer = 0;
     state.capturedIons = 0;
+    state.levelTime = 0;
     state.allCoresCollected = false;
     // Seed initial ions so the storm feels alive immediately
     for (let i = 0; i < 8; i++) {
@@ -420,6 +423,7 @@
 
     if (state.mode !== "playing" || !state.level || !state.player) return;
 
+    state.levelTime += dt;
     updateTide(dt);
     updateIons(dt);
 
@@ -494,8 +498,23 @@
       updateHUD();
 
       if (state.levelIndex + 1 < window.LEVEL_DEFS.length) {
+        const nextNum = state.levelIndex + 2;
+        if (nextNum > state.unlockedLevel) {
+          state.unlockedLevel = nextNum;
+          try {
+            localStorage.setItem("mq_unlocked_level", String(state.unlockedLevel));
+          } catch (_) {
+            // Ignore storage errors
+          }
+        }
+        const secs = state.levelTime.toFixed(1);
+        const coresGot = state.level.cores.filter((c) => c.collected).length;
+        const coresTotal = state.level.cores.length;
         levelOverlayTitle.textContent = `LEVEL ${state.levelIndex + 1} CLEAR`;
-        levelOverlayStats.textContent = `${state.level.name} conquered. Score: ${state.score}`;
+        levelOverlayStats.innerHTML =
+          `<strong>${state.level.name}</strong> conquered in <strong>${secs}s</strong><br>` +
+          `Score: <strong>${state.score}</strong> • Cores: <strong>${coresGot}/${coresTotal}</strong> • Ions Captured: <strong>${state.capturedIons}</strong><br>` +
+          `Combo: <strong>×${state.combo}</strong> • <span style="color:#38e8ff;">Level ${nextNum} Unlocked!</span>`;
         setMode("levelComplete");
       } else {
         victoryStats.textContent = `All ${window.LEVEL_DEFS.length} sectors cleared. Final score: ${state.score}`;
